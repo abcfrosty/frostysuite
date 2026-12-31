@@ -7,7 +7,7 @@
 ## Install
 
 1. Install [Stremio](https://www.stremio.com/downloads) if you don't have it. Movies uses its video player.
-2. Download Movies and run it.
+2. Download Frostysuite, run it and tick Movies.
 3. Log in with your Stremio account. Your library and add-ons come along.
 
 Movies and normal Stremio can't be open at the same time, because they share the player. They keep separate settings and logins.
