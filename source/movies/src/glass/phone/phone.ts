@@ -21,6 +21,16 @@ const keepServer = async () => {
     await ctx({ action: 'UpdateSettings', args: { ...settings, streamingServerUrl: SERVER } });
 };
 
+// How far a skip goes, as chosen on the PC. Each choice comes over once, so another one made on the phone stays.
+const SKIP = 'glass-phone-skip';
+const keepSkip = async () => {
+    const { skipMs } = await (await fetch('/login')).json();
+    if (!skipMs || localStorage.getItem(SKIP) === String(skipMs)) return;
+    const { settings } = await profile();
+    if (settings.seekTimeDuration !== skipMs) await ctx({ action: 'UpdateSettings', args: { ...settings, seekTimeDuration: skipMs } });
+    localStorage.setItem(SKIP, String(skipMs));
+};
+
 // The login from the PC, locked with the secret from the QR picture. Right after scanning it waits here. Later the PC
 // still has it, for when the phone forgot: browsers clean up what was not used for a while.
 const findLogin = async (home: string | null) => {
@@ -75,6 +85,7 @@ const startPhone = async () => {
     if (location.search !== '') history.replaceState(history.state, '', `/${location.hash}`);
     if (at > 0 && location.hash.startsWith('#/player/')) playAt(location.hash.slice(1), at);
     await login(home);
+    await keepSkip();
 };
 
 export default startPhone;

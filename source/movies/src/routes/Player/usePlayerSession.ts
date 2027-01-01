@@ -37,12 +37,13 @@ type Options = {
     // Where the video comes from when the browser itself does not know, for example when it is converted first.
     sourceUrl: string | null,
     stopped: boolean,
+    skipMs: number,
     controls: Omit<PlayerControls, 'getTimeMs'>,
 };
 
 const NO_CUES: CaptionCue[] = [];
 
-const usePlayerSession = ({ containerRef, clock, state, captionFile, metaId, type, videoId, title, subtitle, poster, sourceUrl, stopped, controls }: Options) => {
+const usePlayerSession = ({ containerRef, clock, state, captionFile, metaId, type, videoId, title, subtitle, poster, sourceUrl, stopped, skipMs, controls }: Options) => {
     const live = useLiveRef({ controls });
     const [videoUrl, setVideoUrl] = useState<string | null>(null);
     const [loadedCues, setLoadedCues] = useState<CaptionCue[]>(NO_CUES);
@@ -101,11 +102,12 @@ const usePlayerSession = ({ containerRef, clock, state, captionFile, metaId, typ
             metaId, type, videoId, title, subtitle, poster, videoUrl, audioTrack, cues, insideCaptions, captionDelayMs, paused, buffering,
             durationMs: state.duration,
             speed: state.playbackSpeed ?? 1,
+            skipMs,
             volume: state.volume ?? 100,
             muted: state.muted === true,
         },
         controls: stableControls,
-    } : null, [isStarted, metaId, type, videoId, title, subtitle, poster, videoUrl, audioTrack, cues, insideCaptions, captionDelayMs, paused, buffering, state.duration, state.playbackSpeed, state.volume, state.muted, stableControls]);
+    } : null, [isStarted, metaId, type, videoId, title, subtitle, poster, videoUrl, audioTrack, cues, insideCaptions, captionDelayMs, paused, buffering, state.duration, state.playbackSpeed, skipMs, state.volume, state.muted, stableControls]);
 
     useEffect(() => setPlayerSession(session), [session]);
     useEffect(() => () => setPlayerSession(null), []);

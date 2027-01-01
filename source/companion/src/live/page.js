@@ -29,6 +29,12 @@
     const PLENTY = 8;
     // A picture that stands this long is no hiccup of the browser any more.
     const STUCK = 250;
+    // Without trouble for this long it comes closer again, step by step.
+    const CALM = 20000;
+    // After a jump everybody waits a moment anyway. In this time it may jump once more, to be exactly where the host is.
+    const SETTLE = 6000;
+    // The player of an iPhone in full screen skips this far, whatever is chosen in the app.
+    const OWN_SKIP = 10;
     // The dates in the playlist for iPhones count from here.
     const YEAR_2000 = Date.UTC(2000, 0, 1) / 1000;
 
@@ -53,6 +59,10 @@
     // How close to the host it may come. Grows when the Wi-Fi showed that it needs more.
     let distance = 0.3;
     let hurrying = false;
+    // The host just jumped here, and when this device went on from there.
+    let fresh = false;
+    let wentOn = 0;
+    let troubleAt = 0;
     let stuckSince = null;
     // How much faster than the film the pieces arrive, lately.
     let speedup = null;
@@ -109,9 +119,11 @@
         } else if (message.t === 'no') {
             askCode(WHY[message.why] || WHY.off);
         } else if (message.t === 'state' || message.t === 'nothing') {
+            // Still from before the skip this device asked for.
+            if (asked && message.t === 'state' && state && state.title === message.title && performance.now() < asked.until && Math.abs(placeOf(message) - target()) > JUMP) return;
             const before = state && state.title === message.title && state.subtitle === message.subtitle ? target() : NaN;
             state = message.t === 'state' ? message : null;
-            if (state && !(Math.abs(target() - before) <= JUMP)) startFrom(target());
+            if (state && !(Math.abs(target() - before) <= JUMP)) startFrom(target(), true);
             draw();
         } else if (message.t === 'pieces') {
             list = message;
@@ -123,8 +135,8 @@
     };
 
     // Where the host is, in seconds of the film.
-    const target = () => {
-        const { timeMs, at, paused, buffering, speed, durationMs } = state;
+    const target = () => placeOf(state);
+    const placeOf = ({ timeMs, at, paused, buffering, speed, durationMs }) => {
         const since = paused || buffering || clock.trip === Infinity ? 0 : Math.max(0, performance.now() + clock.offset - at);
         return Math.min(timeMs + since * speed, durationMs || Infinity) / 1000;
     };
@@ -132,8 +144,9 @@
     // Where this device is.
     const here = () => place !== null || !player ? place ?? target() : player.toFilm(video.currentTime);
 
-    const startFrom = (at) => {
+    const startFrom = (at, jumped = false) => {
         place = at;
+        fresh = jumped;
         stuckSince = null;
         hurrying = false;
     };
@@ -142,6 +155,41 @@
         hiccups = hiccups.filter((at) => performance.now() - at < 60000);
         return speedup !== null && speedup < 1.15 || hiccups.length > 1;
     };
+
+    // ---- Skipping ----
+
+    // The film on the PC leads, so a skip goes there. Until it answers, this page acts as if it had.
+    let asked = null;
+    const go = (to, message) => {
+        if (!state || !socket) return;
+        send(message);
+        const last = state.durationMs ? state.durationMs / 1000 : Infinity;
+        state = { ...state, timeMs: Math.min(Math.max(0, to), last) * 1000, at: performance.now() + clock.offset };
+        asked = { until: performance.now() + 1500 };
+        startFrom(target(), true);
+        wake();
+        tick();
+    };
+    const step = () => (state && state.skipMs || 10000) / 1000;
+    const skip = (n) => state && go(target() + n * step(), { do: 'skip', n });
+
+    // In full screen an iPhone shows its own player. What is pressed there only moves the picture on this phone, away
+    // from everybody else. So it is taken as what it means: one skip, or going to a moment.
+    let moving = null;
+    let lastTime = 0;
+    const move = (to) => { moving = to; video.currentTime = to; };
+    video.addEventListener('seeking', () => {
+        const to = video.currentTime;
+        const from = lastTime;
+        lastTime = to;
+        if (moving !== null && Math.abs(to - moving) < 0.5) return;
+        if (!player || !state || video.webkitDisplayingFullscreen !== true) return;
+        const times = Math.round((to - from) / OWN_SKIP);
+        if (times !== 0 && Math.abs(times) < 10 && Math.abs(to - from - times * OWN_SKIP) < 0.6) skip(times);
+        else go(player.toFilm(to), { do: 'seek', ms: Math.round(player.toFilm(to) * 1000) });
+    });
+    video.addEventListener('seeked', () => { moving = null; });
+    video.addEventListener('timeupdate', () => { if (!video.seeking) lastTime = video.currentTime; });
 
     // ---- The picture ----
 
@@ -371,9 +419,10 @@
                 return wait(socket ? 'Loading…' : 'Connecting…');
             }
             if (video.seeking) return;
-            if (Math.abs(player.toFilm(video.currentTime) - place) > 0.06 && place < last) { video.currentTime = player.toElement(place); return; }
+            if (Math.abs(player.toFilm(video.currentTime) - place) > 0.06 && place < last) { move(player.toElement(place)); return; }
             place = null;
             stuckSince = null;
+            wentOn = now;
             ping();
         }
 
@@ -388,11 +437,21 @@
         else if (stuckSince === null) stuckSince = now;
         else if (now - stuckSince > STUCK) {
             // It waits here until there is a stock again, and stays that much further behind.
-            hiccups.push(now);
-            distance = Math.min(12, Math.max(distance * 2, 2));
+            // Right after a jump it is no sign of a bad connection.
+            if (!fresh || now - wentOn > SETTLE) {
+                hiccups.push(now);
+                distance = Math.min(12, Math.max(distance * 2, 2));
+                troubleAt = now;
+            }
             startFrom(at);
             ping();
             return;
+        }
+        if (distance > 0.3 && !still && now - troubleAt > CALM) { distance = Math.max(0.3, distance / 2); troubleAt = now; }
+        // Loading took a moment, and the host went on meanwhile. Now that there is enough, it goes right there.
+        if (fresh && !still && !ended && now - wentOn > 500) {
+            if (now - wentOn > SETTLE) fresh = false;
+            else if (Math.abs(behind) > 0.35 && player.stock(host) >= 2 * speed && player.stock(host) !== Infinity) { startFrom(host); return; }
         }
         const stock = player.stock(at);
         hurrying = !still && behind > distance + (hurrying ? 0 : 0.3) && stock > (hurrying ? PLENTY / 2 : PLENTY);
@@ -416,6 +475,10 @@
         byId('subtitle').textContent = state && state.subtitle || '';
         document.title = state && state.title || 'Watch';
         show('bar', state !== null);
+        [['back', 'Back'], ['forward', 'Forward']].forEach(([id, word]) => {
+            byId(id).querySelector('b').textContent = step();
+            byId(id).setAttribute('aria-label', `${word} ${step()} seconds`);
+        });
         if (!state) show('words', false);
     };
 
@@ -490,6 +553,8 @@
         else if (film.webkitRequestFullscreen) film.webkitRequestFullscreen();
         else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
     };
+    byId('back').addEventListener('click', () => skip(-1));
+    byId('forward').addEventListener('click', () => skip(1));
     byId('full').addEventListener('click', full);
     video.addEventListener('dblclick', full);
 

@@ -27,6 +27,8 @@ export type PlayerInfo = {
     paused: boolean,
     buffering: boolean,
     speed: number,
+    // How far one skip goes, as chosen in the settings.
+    skipMs: number,
     // 0 to 100.
     volume: number,
     muted: boolean,

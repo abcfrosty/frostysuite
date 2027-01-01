@@ -38,6 +38,8 @@ pub struct Probe {
     pub sounds: Vec<Sound>,
     /// The captions inside, in the order of the file. False for those that are pictures instead of text.
     pub words: Vec<bool>,
+    /// The language and the title of each of them, empty when the film doesn't say.
+    pub names: Vec<(String, String)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -209,7 +211,24 @@ fn read_probe(text: &str) -> Option<Probe> {
             else { Sound::Stereo }
         }).collect(),
         words: streams(": Subtitle:").map(|words| ["subrip", "srt", "ass", "ssa", "mov_text", "webvtt", "text"].iter().any(|kind| words.split(": Subtitle: ").nth(1).is_some_and(|rest| rest.split([' ', ',']).next() == Some(kind)))).collect(),
+        names: names(text),
     })
+}
+
+/// What the captions inside are called. The title stands below its stream, before the next one.
+fn names(text: &str) -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = Vec::new();
+    let mut ours = false;
+    for line in text.lines().map(str::trim) {
+        if let Some(stream) = line.strip_prefix("Stream #") {
+            let about = stream.split_once(": Subtitle:").map(|(about, _)| about);
+            ours = about.is_some();
+            if let Some(about) = about { found.push((about.split_once('(').and_then(|(_, rest)| rest.split(')').next()).filter(|language| *language != "und").unwrap_or_default().into(), String::new())); }
+        } else if let (true, Some((key, value))) = (ours, line.split_once(" : ")) {
+            if let Some(last) = found.last_mut().filter(|_| key.trim() == "title") { last.1 = value.trim().into(); }
+        }
+    }
+    found
 }
 
 #[cfg(test)]
@@ -224,8 +243,8 @@ mod tests {
 
     #[test]
     fn reads_what_is_inside() {
-        let probe = read_probe("Input #0, matroska,webm, from 'x':\n  Duration: 01:02:03.50, start: 0.000000, bitrate: 1 kb/s\n  Stream #0:0(eng): Video: hevc (Main 10), yuv420p10le(tv, bt2020nc/bt2020/smpte2084), 3840x2160 [SAR 1:1 DAR 16:9], 23.98 fps, 23.98 tbr, 1k tbn (default)\n  Stream #0:1(eng): Audio: eac3, 48000 Hz, 5.1(side), fltp, 768 kb/s (default)\n  Stream #0:2(eng): Subtitle: subrip (default)\n  Stream #0:3(eng): Subtitle: hdmv_pgs_subtitle\nAt least one output file must be specified").unwrap();
-        assert_eq!(probe, Probe { length: Some(3723.5), fps: Some(23.98), width: Some(3840), height: Some(2160), rate: Some(1), plain: false, hdr: Some("smpte2084"), sounds: vec![Sound::Center], words: vec![true, false] });
+        let probe = read_probe("Input #0, matroska,webm, from 'x':\n  Duration: 01:02:03.50, start: 0.000000, bitrate: 1 kb/s\n  Stream #0:0(eng): Video: hevc (Main 10), yuv420p10le(tv, bt2020nc/bt2020/smpte2084), 3840x2160 [SAR 1:1 DAR 16:9], 23.98 fps, 23.98 tbr, 1k tbn (default)\n  Stream #0:1(eng): Audio: eac3, 48000 Hz, 5.1(side), fltp, 768 kb/s (default)\n  Stream #0:2(eng): Subtitle: subrip (default)\n      Metadata:\n        title           : English: full\n  Stream #0:3(eng): Subtitle: hdmv_pgs_subtitle\nAt least one output file must be specified").unwrap();
+        assert_eq!(probe, Probe { length: Some(3723.5), fps: Some(23.98), width: Some(3840), height: Some(2160), rate: Some(1), plain: false, hdr: Some("smpte2084"), sounds: vec![Sound::Center], words: vec![true, false], names: vec![("eng".into(), "English: full".into()), ("eng".into(), String::new())] });
         let plain = |line: &str| read_probe(&format!("  Stream #0:0: Video: {line}, 1920x1080 [SAR 1:1 DAR 16:9], 24 fps")).unwrap().plain;
         assert!(plain("h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709, progressive)") && plain("h264 (Main), yuv420p"));
         assert!(!plain("h264 (High 10), yuv420p10le(tv, progressive)") && !plain("hevc (Main), yuv420p(tv)") && !plain("h264 (High), yuv420p(tv, bt709, top first)"));

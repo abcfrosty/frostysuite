@@ -34,11 +34,12 @@ def key():
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, UNINSTALL + KEY) as k: return {winreg.EnumValue(k, i)[0]: winreg.EnumValue(k, i)[1] for i in range(winreg.QueryInfoKey(k)[1])}
     except OSError: return None
+OWN = __import__('re').search(r'(?m)^version = "(.+?)"', (pathlib.Path(__file__).parent.parent / 'Cargo.toml').read_text())[1]  # what this build calls itself
 left = []
 try:
     # Nothing released yet
     code, text = run('--do', 'install', 'movies'); check('Movies is not out yet: nothing breaks', not (root / 'movies').exists(), text)
-    check('Frostysuite is in its place', (root / 'Frostysuite.exe').is_file() and state()['suite'] == '1.0.0'); check('it is in the start menu', (base / 'menu/Frostysuite.lnk').is_file())
+    check('Frostysuite is in its place', (root / 'Frostysuite.exe').is_file() and state()['suite'] == OWN, state()); check('it is in the start menu', (base / 'menu/Frostysuite.lnk').is_file())
     k = key(); check('it is in the list of apps', k and k['DisplayName'] == 'Frostysuite' and k['UninstallString'].endswith('--uninstall'), k)
     # Only one app chosen
     m1 = movies('1.0.0'); s1 = suite('1.0.0'); hub.release('a1', {'suite': ('1.0.0', 'Frostysuite.exe', s1), 'movies': ('1.0.0', 'Movies.pack', m1), 'clipper': ('2.0.2', 'Clipper.exe', FAKE)})
@@ -107,7 +108,7 @@ try:
     (root / 'movies/app/mine.txt').write_text('mine'); m9 = movies('1.9.0'); s2 = suite('1.1.0')
     # Updating itself, together with Movies
     hub.release('c1', {'suite': ('1.1.0', 'Frostysuite.exe', s2), 'movies': ('1.9.0', 'Movies.pack', m9)})
-    old = (root / 'Frostysuite.exe').read_bytes(); run('--update', '--now', CHECK='bad'); check('a new Frostysuite that does not start is refused', (root / 'Frostysuite.exe').read_bytes() == old and state()['suite'] == '1.0.0')
+    old = (root / 'Frostysuite.exe').read_bytes(); run('--update', '--now', CHECK='bad'); check('a new Frostysuite that does not start is refused', (root / 'Frostysuite.exe').read_bytes() == old and state()['suite'] == OWN, state())
     check('Movies still got its update, a strange file stays', version() == '1.9.0' and (root / 'movies/app/mine.txt').read_text() == 'mine'); (root / 'movies/app/mine.txt').unlink()
     hub.release('c1b', {'suite': ('1.1.5', 'Frostysuite.exe', suite('1.1.5')), 'movies': ('1.9.0', 'Movies.pack', m9, 'c1')}); code, said = run('--update', '--now', BLOCK='exe'); check('the new Frostysuite is taken away: the old one is back', code == 1 and (root / 'Frostysuite.exe').read_bytes() == old, said)
     s3 = suite('1.2.0'); hub.release('c2', {'suite': ('1.2.0', 'Frostysuite.exe', s3), 'movies': ('1.9.0', 'Movies.pack', m9, 'c1')})

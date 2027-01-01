@@ -3,12 +3,14 @@
 //! The phone has its own place in the film and its own stock of pieces, so a short hole in the Wi-Fi is not seen.
 //! Each piece exists in up to three sizes and the player takes the one the Wi-Fi can carry. One ffmpeg for each
 //! phone makes them one after the other, a little ahead of what was asked for, and waits when enough is there.
-use crate::{live::{boxes, convert::{self, Quality, Way}, feed::next_box}, media::ffmpeg::{self, Ffmpeg, Probe}};
+use crate::{live::{boxes, convert::{self, Quality, Way, Words}, feed::{cues, next_box}}, media::ffmpeg::{self, Ffmpeg, Probe}};
 use axum::body::Bytes;
 use serde_json::{json, Value};
 use std::{
-    collections::{HashMap, VecDeque},
-    sync::{Arc, Mutex, MutexGuard},
+    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
+    io::{Read, Seek, SeekFrom},
+    path::{Path, PathBuf},
+    sync::{atomic::{AtomicU64, Ordering}, Arc, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 use tokio::{sync::watch, task::JoinHandle, time::timeout};
@@ -25,6 +27,8 @@ const MAX_FILMS: usize = 3;
 const QUIET: Duration = Duration::from_secs(90);
 const PATIENCE: Duration = Duration::from_secs(45);
 const MAX_TRIES: u32 = 6;
+/// Some films carry captions in forty languages.
+const MAX_WORDS: usize = 48;
 
 #[derive(Default)]
 pub struct Films { open: Mutex<VecDeque<Arc<Film>>> }
@@ -47,6 +51,54 @@ struct State {
     /// The first piece that does not exist any more.
     over: Option<u64>,
     heard: Option<Instant>,
+    /// Start, end and text of the captions inside the film, each under its number there.
+    words: BTreeMap<usize, BTreeSet<(u64, u64, String)>>,
+    /// The pieces whose captions are all there.
+    told: BTreeSet<u64>,
+}
+
+/// The files one ffmpeg writes the captions into. They are gone with it.
+struct Notes { folder: PathBuf, files: Vec<(usize, PathBuf)>, read: Vec<(u64, Vec<u8>)> }
+
+impl Notes {
+    fn new(numbers: impl Iterator<Item = usize>) -> Option<Self> {
+        static LAST: AtomicU64 = AtomicU64::new(0);
+        let folder = std::env::temp_dir().join(format!("frosty-captions-{}-{}", std::process::id(), LAST.fetch_add(1, Ordering::Relaxed)));
+        let files: Vec<_> = numbers.map(|number| (number, folder.join(format!("{number}.vtt")))).collect();
+        if files.is_empty() { return None; }
+        std::fs::create_dir_all(&folder).ok()?;
+        Some(Self { folder, read: vec![(0, Vec::new()); files.len()], files })
+    }
+
+    /// What has been written since the last time.
+    fn news(&mut self) -> Vec<(usize, (u64, u64, String))> {
+        let mut found = Vec::new();
+        for ((number, file), (place, rest)) in self.files.iter().zip(&mut self.read) {
+            let Ok(mut file) = std::fs::File::open(file) else { continue };
+            if file.seek(SeekFrom::Start(*place)).is_err() { continue; }
+            *place += file.read_to_end(rest).unwrap_or(0) as u64;
+            found.extend(cues(rest).into_iter().map(|(start, end, text)| (*number, (start.max(0.0) as u64, end.max(0.0) as u64, text))));
+        }
+        found
+    }
+}
+
+impl Drop for Notes {
+    // ffmpeg may need a moment longer to let go of them.
+    fn drop(&mut self) {
+        let folder = std::mem::take(&mut self.folder);
+        std::thread::spawn(move || for _ in 0..40 { if std::fs::remove_dir_all(&folder).is_ok() || !folder.exists() { return; } std::thread::sleep(Duration::from_millis(250)); });
+    }
+}
+
+/// Captions left behind by a PC that was turned off in the middle of a film.
+pub fn sweep() { sweep_in(&std::env::temp_dir()); }
+
+fn sweep_in(folder: &Path) {
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let old = entry.metadata().and_then(|about| about.modified()).is_ok_and(|time| time.elapsed().is_ok_and(|age| age > Duration::from_secs(24 * 3600)));
+        if old && entry.file_name().to_string_lossy().starts_with("frosty-captions-") { let _ = std::fs::remove_dir_all(entry.path()); }
+    }
 }
 
 pub struct Film { id: String, url: String, tool: Ffmpeg, probe: Arc<Probe>, ways: Vec<Way>, state: Mutex<State>, news: watch::Sender<u64> }
@@ -66,7 +118,7 @@ async fn look(url: &str) -> Result<(Ffmpeg, Arc<Probe>), &'static str> {
 impl Films {
     fn lock(&self) -> MutexGuard<'_, VecDeque<Arc<Film>>> { self.open.lock().unwrap_or_else(|error| error.into_inner()) }
 
-    pub fn clear(&self) { self.lock().clear(); }
+    pub fn clear(&self) { for film in self.lock().drain(..) { film.end(); } }
 
     pub fn get(&self, id: &str) -> Option<Arc<Film>> { self.lock().iter().find(|film| film.id == id).cloned() }
 
@@ -85,6 +137,12 @@ impl Films {
         let ways = convert::ways(&tool, &probe, Quality::Best, true).await;
         let most = if ways.first() == Some(&Way::Processor) { 720 } else { 1080 };
         let mut text = String::from("#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-INDEPENDENT-SEGMENTS\n");
+        let words = texts(&probe);
+        text += &words.iter().map(|(number, language, name)| {
+            let language = if language.is_empty() { String::new() } else { format!(",LANGUAGE=\"{language}\"") };
+            format!("#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"words\",NAME=\"{name}\"{language},DEFAULT=NO,AUTOSELECT=NO,FORCED=NO,URI=\"/film/{id}/words-{number}/list.m3u8\"\n")
+        }).collect::<String>();
+        let words = if words.is_empty() { "" } else { ",SUBTITLES=\"words\"" };
         for (index, (quality, name)) in SIZES.into_iter().enumerate() {
             let (size, rate, _) = quality.limits();
             // The best one the PC can make, and smaller ones only when they are smaller.
@@ -92,14 +150,14 @@ impl Films {
             let size = size.min(height) & !1;
             let wide = (width as f64 * size as f64 / height as f64 / 2.0).round() as u32 * 2;
             let sound = if probe.sounds.is_empty() { "" } else { ",mp4a.40.2" };
-            text += &format!("#EXT-X-STREAM-INF:BANDWIDTH={},AVERAGE-BANDWIDTH={},RESOLUTION={wide}x{size},CODECS=\"avc1.640028{sound}\"\n/film/{id}/{name}/list.m3u8\n", (rate * 3 / 2 + 160) * 1000, (rate + 160) * 1000);
+            text += &format!("#EXT-X-STREAM-INF:BANDWIDTH={},AVERAGE-BANDWIDTH={},RESOLUTION={wide}x{size},CODECS=\"avc1.640028{sound}\"{words}\n/film/{id}/{name}/list.m3u8\n", (rate * 3 / 2 + 160) * 1000, (rate + 160) * 1000);
         }
         // The player asks twice. The film that is open already stays, with what it has made.
         if self.get(id).is_some_and(|film| film.url == url) { return Ok(text); }
         let film = Arc::new(Film { id: id.into(), url: url.into(), tool, probe, ways, state: Mutex::default(), news: watch::channel(0).0 });
         let mut open = self.lock();
-        open.retain(|film| film.id != id);
-        if open.len() >= MAX_FILMS { open.pop_front(); }
+        open.retain(|film| { let other = film.id != id; if !other { film.end(); } other });
+        if open.len() >= MAX_FILMS { if let Some(oldest) = open.pop_front() { oldest.end(); } }
         open.push_back(film);
         Ok(text)
     }
@@ -107,6 +165,9 @@ impl Films {
 
 impl Film {
     fn lock(&self) -> MutexGuard<'_, State> { self.state.lock().unwrap_or_else(|error| error.into_inner()) }
+
+    /// The one at work holds its film, so letting go of the film alone would leave ffmpeg running.
+    fn end(&self) { self.lock().maker = None; }
 
     fn length(&self) -> f64 { self.probe.length.unwrap_or(0.0) }
 
@@ -118,6 +179,28 @@ impl Film {
             text += &format!("#EXTINF:{:.3},\n{number}.m4s\n", (self.length() - number as f64 * LENGTH).clamp(0.1, LENGTH));
         }
         text + "#EXT-X-ENDLIST\n"
+    }
+
+    pub fn words_list(&self, number: usize) -> Option<String> {
+        if self.probe.words.get(number) != Some(&true) { return None; }
+        Some(self.list().replace("#EXT-X-MAP:URI=\"init.mp4\"\n", "").replace(".m4s\n", ".vtt\n"))
+    }
+
+    /// The captions of one piece. They are there when the picture after it is, because ffmpeg meets them on its way.
+    pub async fn words(self: &Arc<Self>, words: usize, number: u64) -> Result<String, &'static str> {
+        if number >= self.count() { return Err("There is no such piece."); }
+        let mut news = self.news.subscribe();
+        let end = tokio::time::Instant::now() + PATIENCE;
+        loop {
+            news.borrow_and_update();
+            {
+                let mut state = self.lock();
+                if state.told.contains(&number) || state.over.is_some_and(|over| number >= over) { return Ok(state.sheet(words, number)); }
+                // The picture leads. Without it nothing is made, so a phone that only asks for words can't pull ffmpeg around.
+                if let Some(maker) = state.maker.as_mut().filter(|maker| number >= maker.asked && number <= maker.next + SOON) { maker.asked = number; self.tell(); news.borrow_and_update(); }
+            }
+            if timeout(end.saturating_duration_since(tokio::time::Instant::now()), news.changed()).await.is_err() { return Err("The PC was too slow."); }
+        }
     }
 
     /// The start of the file is the same wherever the making began.
@@ -187,7 +270,8 @@ impl Film {
         let moments: Vec<String> = (first + 1..self.count()).map(|number| format!("{:.2}", number as f64 * LENGTH - 0.01)).collect();
         // Without any moment ffmpeg needs at least one, and this one never comes.
         let moments = if moments.is_empty() { format!("{:.2}", self.length() + 100.0) } else { moments.join(",") };
-        let Ok(mut child) = convert::start(&self.tool, &self.url, &self.probe, 0, first as f64 * LENGTH, kind, quality, Some(&moments), None) else { return false };
+        let mut notes = Notes::new(texts(&self.probe).into_iter().map(|(number, ..)| number));
+        let Ok(mut child) = convert::start(&self.tool, &self.url, &self.probe, 0, first as f64 * LENGTH, kind, quality, Some(&moments), notes.as_ref().map_or(Words::None, |notes| Words::Files(&notes.files))) else { return false };
         let Some(mut out) = child.stdout.take() else { return false };
         let mut news = self.news.subscribe();
         let (mut start, mut known, mut moof, mut made) = (Vec::new(), None, Vec::new(), first);
@@ -207,10 +291,12 @@ impl Film {
                     let Some((begin, _)) = known.as_ref().and_then(|init| boxes::read_piece(init, &mut piece)) else { continue };
                     piece.append(&mut data);
                     let number = ((begin / LENGTH).round().max(0.0) as u64).max(first);
+                    let heard = notes.as_mut().map(Notes::news).unwrap_or_default();
                     {
                         let mut state = self.lock();
                         if state.maker.as_ref().is_none_or(|maker| maker.id != id) { return true; }
                         state.failed = 0;
+                        state.hear(heard, first..number);
                         // A hole in the film: whoever waits for a piece inside it gets the one after it.
                         for number in made..number { state.add(quality, number, Bytes::from_static(b"\0\0\0\x08free")); }
                         state.add(quality, number, piece.into());
@@ -235,7 +321,9 @@ impl Film {
         }
         drop(out);
         let good = matches!(timeout(Duration::from_secs(5), child.wait()).await, Ok(Ok(status)) if status.success());
+        let heard = notes.as_mut().map(Notes::news).unwrap_or_default();
         let mut state = self.lock();
+        state.hear(heard, first..made);
         if made == first && first + 1 < self.count() {
             // This way brought nothing at all. The next one gets its turn, unless an earlier film piece worked.
             if state.pieces.is_empty() { state.way += 1; }
@@ -247,10 +335,60 @@ impl Film {
     }
 }
 
+/// The captions inside that are text: their number in the film, language and a name nobody else has.
+fn texts(probe: &Probe) -> Vec<(usize, String, String)> {
+    let mut found: Vec<(usize, String, String)> = Vec::new();
+    for (number, _) in probe.words.iter().enumerate().filter(|(_, text)| **text).take(MAX_WORDS) {
+        let (language, title) = probe.names.get(number).cloned().unwrap_or_default();
+        let clean = |text: String| text.chars().filter(|letter| !letter.is_control() && *letter != '"').take(80).collect::<String>().trim().to_string();
+        let (language, title) = (clean(language), clean(title));
+        let name = if title.is_empty() { if language.is_empty() { format!("Captions {}", number + 1) } else { language.clone() } } else { title };
+        let name = if found.iter().any(|(.., known)| *known == name) { format!("{name} ({})", number + 1) } else { name };
+        found.push((number, language, name));
+    }
+    found
+}
+
 impl State {
+    fn hear(&mut self, heard: Vec<(usize, (u64, u64, String))>, whole: std::ops::Range<u64>) {
+        for (number, cue) in heard { self.words.entry(number).or_default().insert(cue); }
+        self.told.extend(whole);
+    }
+
+    /// One that goes on into the next piece stands in both. The player knows it by its times.
+    fn sheet(&self, words: usize, number: u64) -> String {
+        let (from, to) = (number * LENGTH as u64 * 1000, (number + 1) * LENGTH as u64 * 1000);
+        let time = |at: u64| format!("{:02}:{:02}:{:02}.{:03}", at / 3_600_000, at / 60_000 % 60, at / 1000 % 60, at % 1000);
+        let mut text = String::from("WEBVTT\nX-TIMESTAMP-MAP=MPEGTS:0,LOCAL:00:00:00.000\n");
+        for (start, end, cue) in self.words.get(&words).into_iter().flatten().filter(|(start, end, _)| *start < to && *end > from) { text += &format!("\n{} --> {}\n{cue}\n", time(*start), time(*end)); }
+        text
+    }
+
     fn add(&mut self, quality: Quality, number: u64, data: Bytes) {
         self.pieces.retain(|piece| piece.quality != quality || piece.number != number);
         self.pieces.push_back(Piece { quality, number, data });
         while self.pieces.iter().map(|piece| piece.data.len()).sum::<usize>() > ROOM { self.pieces.pop_front(); }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn captions_know_their_piece() {
+        let mut state = State::default();
+        state.hear(vec![(2, (3_500, 4_500, "Hello.".into())), (2, (3_500, 4_500, "Hello.".into())), (2, (8_000, 9_000, "Later".into()))], 0..2);
+        assert!(state.told.contains(&1) && !state.told.contains(&2));
+        for number in [0, 1] { assert_eq!(state.sheet(2, number).matches("00:00:03.500 --> 00:00:04.500\nHello.").count(), 1); }
+        assert!(!state.sheet(2, 1).contains("Later") && state.sheet(2, 2).contains("Later") && !state.sheet(0, 0).contains("-->"));
+    }
+
+    #[test]
+    fn captions_have_names() {
+        let probe = Probe { length: None, fps: None, width: None, height: None, rate: None, plain: true, hdr: None, sounds: vec![], words: vec![true, false, true, true, true],
+            names: vec![("eng".into(), String::new()), ("eng".into(), "Signs".into()), ("eng".into(), "Full \"x\"\n".into()), ("eng".into(), String::new()), Default::default()] };
+        let names: Vec<_> = texts(&probe).into_iter().map(|(number, _, name)| (number, name)).collect();
+        assert_eq!(names, [(0, "eng".into()), (2, "Full x".into()), (3, "eng (4)".into()), (4, "Captions 5".into())]);
     }
 }

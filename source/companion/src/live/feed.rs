@@ -1,6 +1,6 @@
 //! Keeps the stretch of the film around the host's position ready, in memory only. One task per open door
 //! does all of it, so there is never more than one ffmpeg, and none while nobody watches.
-use super::{boxes, convert::{self, Quality, Way}, Shared};
+use super::{boxes, convert::{self, Quality, Way, Words}, Shared};
 use crate::media::ffmpeg::{self, Ffmpeg};
 use axum::body::Bytes;
 use std::{collections::VecDeque, future::pending, time::Duration};
@@ -122,7 +122,7 @@ async fn work(live: &Shared, source: &Source, film: u64, at: f64, way: usize, ea
     live.pictures(source.words.is_some_and(|words| probe.words.get(words) == Some(&false)));
     // At the very end there is nothing left to start from.
     let from = (at - earlier).min(probe.length.unwrap_or(f64::MAX) - 3.0).max(0.0);
-    let Ok(mut child) = convert::start(&tool, &source.url, &probe, sound, from, way, source.quality, None, words) else { return End::Useless };
+    let Ok(mut child) = convert::start(&tool, &source.url, &probe, sound, from, way, source.quality, None, words.map_or(Words::None, Words::Beside)) else { return End::Useless };
     let Some(mut out) = child.stdout.take() else { return End::Useless };
     let mut began = false;
     let mut said = std::pin::pin!(hear(live, child.stderr.take()));
@@ -168,7 +168,7 @@ async fn hear(live: &Shared, words: Option<impl AsyncRead + Unpin>) {
 }
 
 /// Takes the finished ones out. ffmpeg writes the empty line before each one, so the newest is finished at its last line end.
-fn cues(text: &mut Vec<u8>) -> Vec<(f64, f64, String)> {
+pub fn cues(text: &mut Vec<u8>) -> Vec<(f64, f64, String)> {
     if text.last() != Some(&b'\n') { return Vec::new(); }
     let Ok(whole) = std::str::from_utf8(text) else { return Vec::new() };
     let time = |text: &str| text.trim().split(':').try_fold(0.0, |sum, part| part.parse::<f64>().ok().map(|value| sum * 60.0 + value)).map(|seconds| (seconds * 1000.0).round());

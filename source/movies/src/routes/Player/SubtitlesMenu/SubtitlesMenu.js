@@ -49,7 +49,7 @@ const sortByValues = (items, values, getValue = (item) => item) => items.sort((a
     return left - right;
 });
 
-const getLanguageLabel = (lang) => lang === 'local' ? t('LOCAL') : languages.label(lang);
+const getLanguageLabel = (lang) => lang === 'local' ? t('LOCAL') : !lang || lang === 'und' ? 'Unknown' : languages.label(lang);
 
 const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
     const subtitlesTracks = React.useMemo(() => {

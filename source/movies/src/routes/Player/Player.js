@@ -1326,6 +1326,7 @@ const Player = () => {
         poster: metaItemContent?.poster ?? null,
         sourceUrl: player.stream?.type === 'Ready' ? player.stream.content.url ?? null : null,
         stopped: rescue.failure !== null,
+        skipMs: settings.seekTimeDuration,
         controls: {
             seek: onSeekRequested,
             setPaused: (paused) => paused ? onPauseRequested() : onPlayRequested(),

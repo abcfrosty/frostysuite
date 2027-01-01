@@ -187,6 +187,7 @@ pub struct Playing {
     pub paused: bool,
     buffering: bool,
     speed: f64,
+    skip_ms: f64,
     volume: f64,
     muted: bool,
     has_next: bool,
@@ -198,7 +199,7 @@ impl Default for Playing {
     fn default() -> Self {
         Self {
             title: String::new(), subtitle: None, r#type: None, meta_id: None, video_id: None, duration_ms: None, time_ms: 0.0,
-            paused: true, buffering: false, speed: 1.0, volume: 100.0, muted: false, has_next: false, has_captions: false, caption_delay_ms: 0.0,
+            paused: true, buffering: false, speed: 1.0, skip_ms: 10_000.0, volume: 100.0, muted: false, has_next: false, has_captions: false, caption_delay_ms: 0.0,
         }
     }
 }
@@ -232,6 +233,7 @@ pub fn views(playing: Playing, at: f64) -> (Value, Value) {
     });
     let mut phone = shared.clone();
     phone["volume"] = json!(playing.volume.clamp(0.0, 100.0));
+    phone["skipMs"] = json!(ms(playing.skip_ms));
     phone["muted"] = json!(playing.muted);
     phone["hasNext"] = json!(playing.has_next);
     phone["hasCaptions"] = json!(playing.has_captions);

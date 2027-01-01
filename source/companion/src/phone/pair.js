@@ -6,7 +6,7 @@
     const WHY = {
         wrong: 'That code is not right. Look in Movies on your PC again.',
         wait: 'Too many wrong codes. Try again in ten minutes.',
-        old: 'That code is used up. Press "Add a phone" in Movies on your PC for a new one.',
+        old: 'That code is used up. Press Phone in Movies on your PC for a new one.',
     };
     const status = (text) => { byId('status').textContent = text; byId('status').hidden = text === ''; };
     const ask = (text) => {
@@ -41,19 +41,20 @@
         status('Connecting…');
         try {
             const response = await fetch('/pair', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, name: name() }) });
-            if (!response.ok) return ask(WHY[await response.text()] || WHY.wrong);
+            // An old picture is no reason to keep out a phone that is known.
+            if (!response.ok) return home ? comeBack(...home.split('.')) : ask(WHY[await response.text()] || WHY.wrong);
             enter(await response.json(), secret);
         } catch {
             ask('The PC did not answer. Is the phone in the same Wi-Fi?');
         }
     };
-    byId('door').onsubmit = (event) => {
-        event.preventDefault();
-        const code = byId('code').value.trim();
-        if (code) connect(code, '');
-    };
     const [code, secret = ''] = location.hash.slice(1).split('.');
     const home = /[?&]home=([0-9a-f]{64}\.[0-9a-z]*)/.exec(location.hash)?.[1] || localStorage.getItem(HOME);
+    byId('door').onsubmit = (event) => {
+        event.preventDefault();
+        const typed = byId('code').value.trim();
+        if (typed) connect(typed, '');
+    };
     history.replaceState(null, '', '/');
     // Anything else there is the screen of the app that was open when this phone was removed.
     if (/^[0-9a-z-]{12,20}$/.test(code)) connect(code, secret); else if (home) comeBack(...home.split('.')); else ask('');

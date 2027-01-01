@@ -3,6 +3,7 @@ import { COMPANION_URL, companion } from 'stremio/glass/companion';
 import createPosition from 'stremio/glass/link/position';
 import openSocket, { LinkSocket } from 'stremio/glass/link/socket';
 import { getPlayerSession, subscribePlayerSession } from 'stremio/glass/player/session';
+import { seekTo, skipBy } from 'stremio/glass/player/skip';
 import type { PlayerInfo } from 'stremio/glass/player/session';
 
 // Watch on another device: the companion shows the film that plays here to browsers in the home network.
@@ -72,6 +73,12 @@ const report = () => {
         onMessage: (message) => {
             if (message.t === 'watching') {
                 set({ viewers: message.viewers, way: message.way, pictures: message.pictures === true, problem: message.problem });
+            } else if (message.t === 'do') {
+                // Somebody skipped on the other device. The film here leads, so it goes there first.
+                const session = getPlayerSession();
+                if (session === null) return;
+                if (message.do === 'skip') skipBy(session, message.n * session.info.skipMs);
+                else seekTo(session, message.ms);
             } else if (message.t === 'closed' && state.door !== null) {
                 end(CLOSED[message.why] ?? '');
             } else if (message.t === 'replaced') {
@@ -90,14 +97,14 @@ const report = () => {
             socket.send({ t: 'nothing' });
             return;
         }
-        const { videoUrl, audioTrack, title, subtitle, durationMs, paused, buffering, speed, cues, insideCaptions } = session.info;
+        const { videoUrl, audioTrack, title, subtitle, durationMs, paused, buffering, speed, skipMs, cues, insideCaptions } = session.info;
         if (cues !== sentCues) {
             sentCues = cues;
             // The session may only know when captions show, not what they say. Then there are none to send.
             const lines = (cues ?? []).filter(({ text }) => text);
             socket.send({ t: 'captions', cues: lines.map(({ start, end, text }) => [start, end, text]) });
         }
-        const facts = { url: videoUrl, audio: audioTrack, words: insideCaptions, title, subtitle, durationMs, paused, buffering, speed };
+        const facts = { url: videoUrl, audio: audioTrack, words: insideCaptions, title, subtitle, durationMs, paused, buffering, speed, skipMs };
         const key = JSON.stringify(facts);
         if (key === sentKey && !read.jumped && now - sentAt < REPORT) return;
         sentKey = key;

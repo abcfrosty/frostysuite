@@ -27,6 +27,11 @@
         }
 
         // Text captions inside the video file, drawn by the browser itself.
+        // The browser draws the captions from inside a film itself. They keep clear of the bar like all others.
+        video::-webkit-media-text-track-container {
+            transform: translateY(calc(-1 * var(--captions-floor, 0%)));
+        }
+
         video::cue {
             font-family: var(--caption-font) !important;
         }

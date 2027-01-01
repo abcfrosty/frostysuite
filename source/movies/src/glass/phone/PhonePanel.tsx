@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import Icon from '@stremio/stremio-icons/react';
 import { Button } from 'stremio/components';
@@ -13,7 +13,8 @@ type Status = { on: boolean, links: Link[], code: string | null, phones: { id: n
 const LOOK = 2500;
 
 // Movies on the phone: the whole app there. Shown on the PC, in the player's menu and in the settings.
-const PhonePanel = () => {
+// With `ready` the picture to scan is there at once, also for a phone that was set up before and is not open now.
+const PhonePanel = ({ ready }: { ready?: boolean }) => {
     const running = useCompanion();
     const [status, setStatus] = useState<Status | null>(null);
     const [error, setError] = useState('');
@@ -46,8 +47,17 @@ const PhonePanel = () => {
         const { profile } = (await window.core!.getState('ctx')) as { profile: Profile };
         const secret = randomHex(16);
         const key = profile.auth?.key;
-        return { secret, login: key ? seal(secret, key) : null };
+        return { secret, login: key ? seal(secret, key) : null, skipMs: profile.settings.seekTimeDuration };
     }), [ask]);
+
+    // Once, so it does not come back after the phone is in or everything was switched off.
+    const shown = useRef(false);
+    const on = status?.on;
+    useEffect(() => {
+        if (!ready || !on || shown.current) return;
+        shown.current = true;
+        if (!waiting) add();
+    }, [ready, on, waiting, add]);
 
     if (!running || status === null) return null;
     const link = status.links[0];
@@ -88,7 +98,7 @@ const PhonePanel = () => {
                     !waiting &&
                         <Button className={classNames(styles['add'], { [styles['first']]: status.phones.length === 0 })} title={'The whole app on your phone, in the same Wi-Fi'} disabled={working} onClick={add}>
                             <Icon className={styles['icon']} name={'add'} />
-                            {status.phones.length === 0 ? 'Movies on my phone' : 'Add a phone'}
+                            {status.phones.length === 0 ? 'Movies on my phone' : 'Show the QR code'}
                         </Button>
                 }
                 {

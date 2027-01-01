@@ -60,7 +60,7 @@ const NOW_TIME: Duration = Duration::from_secs(15);
 struct Known { id: u64, name: String, word: String, #[serde(default)] login: Option<String> }
 
 #[derive(Serialize, Deserialize, Default)]
-struct Saved { #[serde(default)] on: bool, #[serde(default)] phones: Vec<Known> }
+struct Saved { #[serde(default)] on: bool, #[serde(default)] phones: Vec<Known>, /* How far a skip goes, in milliseconds. */ #[serde(default)] skip: Option<u32> }
 
 /// One QR picture.
 struct Offer { code: Code, secret: String, login: Option<String>, at: Instant }
@@ -68,7 +68,7 @@ struct Offer { code: Code, secret: String, login: Option<String>, at: Instant }
 /// What plays on the PC right now.
 #[derive(Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
-struct Now { route: String, title: String, time_ms: f64, paused: bool, #[serde(skip)] at: Option<Instant> }
+struct Now { route: String, title: String, time_ms: f64, paused: bool, #[serde(default)] skip_ms: Option<u32>, #[serde(skip)] at: Option<Instant> }
 
 struct Door { kind: Kind, address: SocketAddr, task: JoinHandle<()> }
 
@@ -104,6 +104,12 @@ impl Phone {
         }
     }
 
+    fn keep_skip(&self, saved: &mut Saved, skip: Option<u32>) {
+        if skip.is_none_or(|skip| !(500..=600_000).contains(&skip)) || saved.skip == skip { return; }
+        saved.skip = skip;
+        self.save(saved);
+    }
+
     /// Hands something to the app on this PC.
     fn wish(&self, wish: Value) {
         self.lock().wish = Some((Instant::now(), wish));
@@ -118,6 +124,7 @@ impl Phone {
 
 /// Called when the companion starts. Opens the door again if it was open.
 pub async fn resume() {
+    tokio::task::spawn_blocking(film::sweep);
     let saved = std::fs::read_to_string(file()).ok().and_then(|text| serde_json::from_str::<Saved>(&text).ok()).unwrap_or_default();
     let on = saved.on;
     PHONE.lock().saved = saved;
@@ -189,10 +196,11 @@ fn status(inner: &Inner) -> Value {
 }
 
 #[derive(Deserialize)]
-struct Start { secret: String, login: Option<String> }
+#[serde(rename_all = "camelCase")]
+struct Start { secret: String, login: Option<String>, #[serde(default)] skip_ms: Option<u32> }
 
 /// A new QR picture. The login is locked already when it gets here, and is kept only until a phone has it.
-async fn start(State(phone): State<Shared>, Json(Start { secret, login }): Json<Start>) -> Result<Json<Value>, (StatusCode, String)> {
+async fn start(State(phone): State<Shared>, Json(Start { secret, login, skip_ms }): Json<Start>) -> Result<Json<Value>, (StatusCode, String)> {
     let plain = |text: &str, most: usize| text.len() <= most && text.bytes().all(|byte| byte.is_ascii_alphanumeric());
     if !plain(&secret, 64) || login.as_ref().is_some_and(|login| !plain(login, 4096)) { return Err((StatusCode::BAD_REQUEST, "That did not look right.".into())); }
     let code = Code::new().map_err(|text| (StatusCode::INTERNAL_SERVER_ERROR, text))?;
@@ -200,6 +208,7 @@ async fn start(State(phone): State<Shared>, Json(Start { secret, login }): Json<
         let mut inner = phone.lock();
         (inner.offer, inner.tries) = (Some(Offer { code, secret, login, at: Instant::now() }), Tries::default());
         if !inner.saved.on { inner.saved.on = true; phone.save(&inner.saved); }
+        phone.keep_skip(&mut inner.saved, skip_ms);
     }
     open(&phone);
     let inner = phone.lock();
@@ -243,6 +252,7 @@ fn is_player(route: &str) -> bool { route.starts_with("/player/") && route.len()
 
 async fn now(State(phone): State<Shared>, Json(now): Json<Option<Now>>) -> Json<Value> {
     let mut inner = phone.lock();
+    phone.keep_skip(&mut inner.saved, now.as_ref().and_then(|now| now.skip_ms));
     inner.now = now.filter(|now| is_player(&now.route) && now.time_ms.is_finite()).map(|now| Now { at: Some(Instant::now()), title: clean(&now.title, 200), ..now });
     // The app stops reporting when no phone could ever ask.
     Json(json!({ "on": inner.saved.on }))
@@ -276,6 +286,7 @@ fn network_routes(phone: Shared, address: SocketAddr) -> Router {
         .layer(middleware::from_fn_with_state(phone.clone(), let_in));
     Router::new()
         .route("/pair", post(pair))
+        .route("/scan", get(|| async { door_page() }))
         .route("/back", post(back))
         .route("/pair.js", get(|| async { page("text/javascript; charset=utf-8", include_str!("phone/pair.js")) }))
         .route("/pair.css", get(|| async { page("text/css; charset=utf-8", include_str!("link/page.css")) }))
@@ -312,6 +323,11 @@ async fn let_in(State(phone): State<Shared>, request: Request, next: Next) -> Re
     let known = word(request.headers()).is_some_and(|word| phone.lock().saved.phones.iter().fold(false, |found, known| found | same(word, &known.word)));
     if known { return next.run(request).await; }
     if request.uri().path() != "/" { return StatusCode::UNAUTHORIZED.into_response(); }
+    door_page()
+}
+
+/// Where a code is taken. A phone that is known already comes here too when it scans again, see app().
+fn door_page() -> Response {
     let mut response = page("text/html; charset=utf-8", include_str!("phone/pair.html"));
     response.headers_mut().insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"));
     response
@@ -366,8 +382,9 @@ async fn back(State(phone): State<Shared>, Json(Back { word }): Json<Back>) -> R
 
 /// The locked login, for a phone that is let in but not logged in any more.
 async fn login(State(phone): State<Shared>, headers: HeaderMap) -> Json<Value> {
-    let login = word(&headers).and_then(|word| phone.lock().saved.phones.iter().find(|known| same(word, &known.word)).and_then(|known| known.login.clone()));
-    Json(json!({ "login": login }))
+    let inner = phone.lock();
+    let login = word(&headers).and_then(|word| inner.saved.phones.iter().find(|known| same(word, &known.word)).and_then(|known| known.login.clone()));
+    Json(json!({ "login": login, "skipMs": inner.saved.skip }))
 }
 
 /// Logged out on the phone: then it stays that way.
@@ -385,7 +402,7 @@ async fn files(request: Request) -> Response { if matches!(*request.method(), Me
 async fn app() -> Response {
     let Ok(text) = tokio::fs::read_to_string(apps::app_folder().join("index.html")).await else { return StatusCode::NOT_FOUND.into_response() };
     // With a manifest the icon on the home screen would open its address instead of the page's own, see pair.js.
-    let text = text.replacen("<head>", "<head><script>window.glassPhone=true</script>", 1);
+    let text = text.replacen("<head>", &format!("<head><script>{}</script>", include_str!("phone/first.js")), 1);
     let text = without_manifest(text);
     ([(header::CONTENT_TYPE, "text/html; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], text).into_response()
 }
@@ -587,6 +604,16 @@ fn playlist(text: String) -> Response { ([(header::CONTENT_TYPE, "application/vn
 
 async fn piece(State(phone): State<Shared>, Path((id, quality, file)): Path<(String, String, String)>) -> Response {
     let Some(film) = phone.films.get(&id) else { return StatusCode::NOT_FOUND.into_response() };
+    if let Some(words) = quality.strip_prefix("words-") {
+        let Ok(words) = words.parse::<usize>() else { return StatusCode::NOT_FOUND.into_response() };
+        let Some(list) = film.words_list(words) else { return StatusCode::NOT_FOUND.into_response() };
+        if file == "list.m3u8" { return playlist(list); }
+        let Some(number) = file.strip_suffix(".vtt").and_then(|number| number.parse().ok()) else { return StatusCode::NOT_FOUND.into_response() };
+        return match film.words(words, number).await {
+            Ok(text) => ([(header::CONTENT_TYPE, "text/vtt; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], text).into_response(),
+            Err(text) => (StatusCode::BAD_GATEWAY, text).into_response(),
+        };
+    }
     let Some(quality) = film::quality(&quality) else { return StatusCode::NOT_FOUND.into_response() };
     let data: Result<Bytes, &str> = match file.as_str() {
         "list.m3u8" => return playlist(film.list()),
@@ -676,15 +703,15 @@ mod tests {
         assert_eq!(again.headers()["set-cookie"].to_str().unwrap(), cookie);
         assert_eq!(back(State(phone.clone()), Json(Back { word: "0".repeat(64) })).await.status(), 403);
         let known = HeaderMap::from_iter([(header::COOKIE, format!("movies={word}").parse().unwrap())]);
-        assert_eq!(login(State(phone.clone()), known.clone()).await.0, json!({ "login": "locked" }));
+        assert_eq!(login(State(phone.clone()), known.clone()).await.0, json!({ "login": "locked", "skipMs": null }));
 
         // Scanned again it is still the same phone, with the newest login.
         let code = Code::new().unwrap();
         phone.lock().offer = Some(Offer { code: code.clone(), secret: "t".into(), login: Some("newer".into()), at: Instant::now() });
         assert_eq!(asks(code.text(), known.clone()).await.headers()["set-cookie"].to_str().unwrap(), cookie);
         assert_eq!(phone.lock().saved.phones.len(), 1);
-        assert_eq!(login(State(phone.clone()), known.clone()).await.0, json!({ "login": "newer" }));
+        assert_eq!(login(State(phone.clone()), known.clone()).await.0, json!({ "login": "newer", "skipMs": null }));
         assert_eq!(forget_login(State(phone.clone()), known.clone()).await, 204);
-        assert_eq!(login(State(phone.clone()), known).await.0, json!({ "login": null }));
+        assert_eq!(login(State(phone.clone()), known).await.0, json!({ "login": null, "skipMs": null }));
     }
 }

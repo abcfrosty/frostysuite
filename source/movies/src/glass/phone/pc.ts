@@ -51,7 +51,7 @@ const report = async () => {
     askedAt = Date.now();
     told = playing;
     try {
-        const now = playing ? { route, title: [session.info.title, session.info.subtitle].filter(Boolean).join(', '), timeMs: session.controls.getTimeMs() || 0, paused: session.info.paused || session.info.buffering } : null;
+        const now = playing ? { route, title: [session.info.title, session.info.subtitle].filter(Boolean).join(', '), timeMs: session.controls.getTimeMs() || 0, paused: session.info.paused || session.info.buffering, skipMs: session.info.skipMs } : null;
         ({ on } = await companion<{ on: boolean }>('/phone/now', now));
     } catch {
         on = false;

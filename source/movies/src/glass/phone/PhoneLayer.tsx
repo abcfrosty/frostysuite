@@ -6,6 +6,7 @@ import styles from './PhoneLayer.less';
 type OnPc = { title: string, timeMs: number, paused: boolean } | null;
 
 const LOOK = 8000;
+const LOOK_AWAY = 3000;
 
 const Glyph = ({ path }: { path: string }) => (
     <svg viewBox={'0 0 24 24'} width={22} height={22} fill={'none'} stroke={'currentColor'} strokeWidth={2} strokeLinecap={'round'} strokeLinejoin={'round'} aria-hidden={true}><path d={path} /></svg>
@@ -22,30 +23,48 @@ const ask = async (path: string, body: object) => {
     location.assign(remote);
 };
 
+// The app asks its streaming server only once and then keeps what it heard. When the PC was away at that moment, it has
+// to ask again now.
+const askServerAgain = async () => {
+    const server = (await window.core?.getState('streaming_server')) as { settings?: { type: string } | null } | undefined;
+    if (server?.settings?.type === 'Err') window.core!.dispatch({ action: 'StreamingServer', args: { action: 'Reload' } } as never);
+};
+
 // Over the app on the phone: hands the film to the PC, or takes it from there.
 const PhoneLayer = () => {
     const session = usePlayerSession();
     const [onPc, setOnPc] = useState<OnPc>(null);
+    const [missed, setMissed] = useState(0);
     const [hidden, setHidden] = useState<string | null>(null);
     const [note, setNote] = useState('');
     const [working, setWorking] = useState(false);
     const playing = session !== null;
+    const away = missed > 1;
     const paused = session?.info.paused ?? false;
 
     useEffect(() => {
         if (playing) return;
         const look = () => {
             if (document.hidden) return;
-            fetch('/pc/now').then((response) => response.ok ? response.json() : null).then(setOnPc, () => setOnPc(null));
+            fetch('/pc/now').then(async (response) => {
+                // Removed on the PC. The page there says so and lets the phone in again.
+                if (response.status === 401) return location.reload();
+                setMissed(0);
+                setOnPc(response.ok ? await response.json() : null);
+                await askServerAgain();
+            }).catch(() => {
+                setMissed((count) => count + 1);
+                setOnPc(null);
+            });
         };
         look();
-        const timer = setInterval(look, LOOK);
+        const timer = setInterval(look, missed > 0 ? LOOK_AWAY : LOOK);
         document.addEventListener('visibilitychange', look);
         return () => {
             clearInterval(timer);
             document.removeEventListener('visibilitychange', look);
         };
-    }, [playing]);
+    }, [playing, missed > 0]);
 
     const go = useCallback(async (work: () => Promise<void>) => {
         setWorking(true);
@@ -72,6 +91,14 @@ const PhoneLayer = () => {
                 {paused && <button className={styles['button']} aria-label={'Play on the PC'} disabled={working} onClick={toPc}><Glyph path={SCREEN} /></button>}
             </div>
             : null;
+    }
+
+    if (away) {
+        return (
+            <div className={styles['phone-layer']}>
+                <div className={styles['note']} role={'status'}>Your PC does not answer. Is it on, and the phone in the same Wi-Fi?</div>
+            </div>
+        );
     }
 
     if (onPc === null || hidden === onPc.title) return null;

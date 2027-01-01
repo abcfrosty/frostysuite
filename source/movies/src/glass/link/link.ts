@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { COMPANION_URL, companion } from 'stremio/glass/companion';
 import { PlayerSession, getPlayerSession, subscribePlayerSession } from 'stremio/glass/player/session';
+import { seekTo, skipBy } from 'stremio/glass/player/skip';
 import createFollower, { FollowStatus, Shared } from './follow';
 import showLayer from './layer';
 import { clearPointers, removePointer, sendPointer, showPointer, stopPointer } from './pointers';
@@ -225,8 +226,6 @@ const host = () => {
     const position = createPosition();
     let sentAt = 0;
     let sentKey = '';
-    // Taps on "10 seconds" come faster than the player reports, so they add up here.
-    let going: { ms: number, until: number } | null = null;
     // What the video did last, and what a guest just asked for, to say who changed something.
     let watched: { key: string, paused: boolean, speed: number, readyAt: number | null } | null = null;
     let asked: { id: number, name: string, what: Deed, until: number } | null = null;
@@ -277,9 +276,9 @@ const host = () => {
             return;
         }
         watch(session, read);
-        const { metaId, type, videoId, title, subtitle, durationMs, paused, buffering, speed, volume, muted, captionDelayMs } = session.info;
+        const { metaId, type, videoId, title, subtitle, durationMs, paused, buffering, speed, skipMs, volume, muted, captionDelayMs } = session.info;
         // Only these are ever handed over. The video's address stays in the player.
-        const facts = { metaId, type, videoId, title, subtitle, durationMs, paused, buffering, speed, volume, muted, captionDelayMs, hasNext: session.controls.next !== null, hasCaptions: session.info.cues !== null };
+        const facts = { metaId, type, videoId, title, subtitle, durationMs, paused, buffering, speed, skipMs, volume, muted, captionDelayMs, hasNext: session.controls.next !== null, hasCaptions: session.info.cues !== null };
         const key = JSON.stringify(facts);
         if (key === sentKey && !read.jumped && now - sentAt < REPORT) return;
         sentKey = key;
@@ -291,11 +290,6 @@ const host = () => {
         const session = getPlayerSession();
         if (session === null) return;
         const { controls, info } = session;
-        const seek = (ms: number) => {
-            const to = Math.min(Math.max(0, ms), info.durationMs ?? Infinity);
-            going = { ms: to, until: performance.now() + 1000 };
-            controls.seek(to);
-        };
         // Said once it really happens, see watch.
         const by = (what: Deed) => {
             if (from !== null) asked = { id, name: from, what, until: performance.now() + 3000 };
@@ -303,8 +297,8 @@ const host = () => {
         switch (ask.do) {
             case 'play': if (info.paused) by('play'); controls.setPaused(false); break;
             case 'pause': if (!info.paused) by('pause'); controls.setPaused(true); break;
-            case 'seek': by('seek'); seek(ask.ms); break;
-            case 'skip': seek((going !== null && performance.now() < going.until ? going.ms : controls.getTimeMs()) + ask.ms); break;
+            case 'seek': by('seek'); seekTo(session, ask.ms); break;
+            case 'skip': skipBy(session, ask.ms); break;
             case 'speed': if (info.speed !== ask.x) by('speed'); controls.setSpeed(ask.x); break;
             case 'volume': controls.setVolume(ask.v); if (info.muted && ask.v > 0) controls.setMuted(false); break;
             case 'mute': controls.setMuted(ask.on); break;

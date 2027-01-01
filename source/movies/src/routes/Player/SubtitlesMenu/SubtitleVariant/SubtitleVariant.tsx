@@ -22,6 +22,12 @@ type Props = {
 const hasValidLabel = (label?: string | null): label is string => typeof label === 'string' && label.length > 0 && !label.startsWith('http');
 const ASS_BADGE = 'ASS';
 
+// Captions from inside a film that have no name of their own come with their language code, and a number when there are several.
+const nameOf = ({ label, lang }: SubtitleTrack): string => {
+    if (!hasValidLabel(label) || label === lang) return languages.label(lang) || 'Unknown';
+    return label.replace(/^[a-z]{2,3}(?= \(\d+\)$)/, (code) => languages.label(code));
+};
+
 const SubtitleVariant = ({ track, selected, delay, success, compact = false, onSelect }: Props) => {
     const { t } = useTranslation();
     const toast = useToast();
@@ -29,12 +35,12 @@ const SubtitleVariant = ({ track, selected, delay, success, compact = false, onS
     const triggers = useMemo(() => [buttonRef], []);
 
     const downloadUrl = track.fallbackUrl || track.url;
-    const variantLabel = hasValidLabel(track.label) ? track.label : languages.label(track.lang);
+    const variantLabel = nameOf(track);
     const downloadFileName = hasValidLabel(track.label) ? track.label : `subtitle-${track.lang || 'unknown'}`;
     const canCopyUrl = typeof downloadUrl === 'string' && !downloadUrl.startsWith('blob:');
     const best = track.subGroup === 0;
     const offset = selected ? delay : getOffset(track);
-    const hoverTitle = hasValidLabel(track.label) ? track.label : variantLabel;
+    const hoverTitle = variantLabel;
 
     const onSelectClick = useCallback(() => {
         onSelect(track);
@@ -69,7 +75,7 @@ const SubtitleVariant = ({ track, selected, delay, success, compact = false, onS
                 compact ?
                     <div className={styles['line']}>
                         <div className={styles['variant-source']}>
-                            {t(track.origin ?? '')}
+                            {track.embedded ? variantLabel : t(track.origin ?? '')}
                         </div>
                         {best && offset ? <div className={styles['variant-offset']}>{formatOffset(offset)}</div> : null}
                         {best ? <div className={styles['best-badge']}>{t('PLAYER_SUBTITLES_AUTO_SYNC_BEST')}</div> : null}

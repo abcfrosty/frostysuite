@@ -4,7 +4,7 @@ Words: <folder of the built page>. Needs test builds of both programs. Takes fiv
 import json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, urllib.request, winreg
 from stand_in import GitHub, pack
 HERE = pathlib.Path(__file__).resolve().parent; SUITE = HERE.parent.parent; EXE = HERE.parent / 'target/debug/Frostysuite.exe'; QUIET = 0x08000000
-PAGE = pathlib.Path(sys.argv[1]); DEBUG = (SUITE / 'companion/target/chatbutton/debug/frosty-companion.exe').read_bytes()
+PAGE = pathlib.Path(sys.argv[1]); DEBUG = (SUITE / 'companion/target/share/debug/frosty-companion.exe').read_bytes()
 base = pathlib.Path(tempfile.mkdtemp(prefix='test-run-', dir=HERE.parent)).resolve(); root = base / 'Programs/Frostysuite'; hub = GitHub(); bad = []; PORT = '47952'
 KEY = f'FrostysuiteTest-{os.getpid()}'; (base / 'data').mkdir()
 env = {**os.environ, 'APPDATA': str(base / 'data'), 'FROSTY_PORT': PORT, 'FROSTY_FAKE_SCREENS': '1', 'FROSTY_PHONE_PORT': '47953', 'FROSTY_SETUP_BASE': str(base), 'FROSTY_SETUP_KEY': KEY, 'FROSTY_SETUP_PORT': PORT, 'FROSTY_SETUP_SERVER': hub.address}

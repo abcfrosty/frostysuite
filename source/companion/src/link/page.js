@@ -178,11 +178,18 @@
         byId('delay').textContent = delay === 0 ? 'On time' : `${Math.abs(delay).toFixed(2).replace(/0$/, '')} s ${delay > 0 ? 'later' : 'earlier'}`;
         show('captions', state.hasCaptions);
         show('next', state.hasNext);
+        drawStep();
         drawTime();
     };
 
-    const skip = (ms) => () => {
+    const drawStep = () => [['back', 'Back'], ['forward', 'Forward']].forEach(([id, word]) => {
+        byId(id).querySelector('b').textContent = step() / 1000;
+        byId(id).setAttribute('aria-label', `${word} ${step() / 1000} seconds`);
+    });
+    const step = () => state && state.skipMs || 10000;
+    const skip = (way) => () => {
         if (!state) return;
+        const ms = way * step();
         expected = Math.max(0, position() + ms);
         send({ do: 'skip', ms });
         drawTime();
@@ -196,8 +203,8 @@
         state = { ...state, paused: !state.paused, timeMs: now, at: performance.now() + clock.offset };
         draw();
     };
-    byId('back').onclick = skip(-10000);
-    byId('forward').onclick = skip(10000);
+    byId('back').onclick = skip(-1);
+    byId('forward').onclick = skip(1);
     byId('mute').onclick = () => state && send({ do: 'mute', on: !state.muted });
     byId('earlier').onclick = () => send({ do: 'captions', ms: -250 });
     byId('later').onclick = () => send({ do: 'captions', ms: 250 });

@@ -84,10 +84,15 @@ struct Playing {
     paused: bool,
     buffering: bool,
     speed: f64,
+    /// How far one skip goes.
+    #[serde(default = "usual_skip")]
+    skip_ms: f64,
     /// When it was reported.
     #[serde(skip)]
     at: f64,
 }
+
+fn usual_skip() -> f64 { 10_000.0 }
 
 impl Playing {
     fn sane(&self) -> bool { self.time_ms.is_finite() && self.speed.is_finite() && self.duration_ms.is_none_or(f64::is_finite) }
@@ -102,7 +107,7 @@ impl Playing {
     fn view(&self) -> Arc<str> {
         json!({
             "t": "state", "at": self.at, "title": clean(&self.title, 200), "subtitle": self.subtitle.as_ref().map(|text| clean(text, 200)),
-            "durationMs": self.duration_ms, "timeMs": self.time_ms.max(0.0).round(), "paused": self.paused, "buffering": self.buffering, "speed": self.speed.clamp(0.1, 4.0),
+            "durationMs": self.duration_ms, "timeMs": self.time_ms.max(0.0).round(), "paused": self.paused, "buffering": self.buffering, "speed": self.speed.clamp(0.1, 4.0), "skipMs": self.skip_ms.max(0.0),
         }).to_string().into()
     }
 }
@@ -133,6 +138,8 @@ struct Open {
     pictures: bool,
     app_seen: Instant,
     played: Instant,
+    /// Skips of the guests the app has not taken yet.
+    asks: VecDeque<Value>,
     tasks: Vec<JoinHandle<()>>,
 }
 
@@ -380,6 +387,8 @@ async fn run_app(live: Shared, mut socket: WebSocket) {
         };
         if text != told && !send(&mut socket, &text).await || replaced { break; }
         told = text;
+        let asks = live.lock().open.as_mut().map(|open| std::mem::take(&mut open.asks)).unwrap_or_default();
+        for ask in asks { if !send(&mut socket, &ask.to_string()).await { break; } }
         tokio::select! {
             changed = changes.changed() => if changed.is_err() { break },
             message = socket.recv() => match message {
@@ -455,7 +464,7 @@ fn open_door(live: &Shared, code: Code, quality: Quality) -> Result<Open, String
     let now = Instant::now();
     Ok(Open {
         addresses, code, tries: Tries::default(), viewers: BTreeMap::new(), behind: BTreeMap::new(), quality, smaller: None, playing: None, run: None, way: None, problem: None,
-        state: nothing(), pieces: list(None, None), captions: no_captions(), inside: Vec::new(), inside_text: captions(&[]), pictures: false, app_seen: now, played: now, tasks,
+        state: nothing(), pieces: list(None, None), captions: no_captions(), inside: Vec::new(), inside_text: captions(&[]), pictures: false, app_seen: now, played: now, asks: VecDeque::new(), tasks,
     })
 }
 
@@ -583,7 +592,23 @@ async fn guest_socket(State(live): State<Shared>, Extension(from): Extension<Soc
 #[serde(deny_unknown_fields)]
 struct Hello { code: String }
 
-/// The only thing a guest can ask later: how late it is here, to stay in step. With it comes how far behind the
+/// What a guest can ask for: to skip so many times, or to go to a moment. The film on the PC goes there, for everybody.
+#[derive(Deserialize)]
+#[serde(tag = "do", rename_all = "lowercase", deny_unknown_fields)]
+enum Ask { Skip { n: i8 }, Seek { ms: f64 } }
+
+fn ask(live: &Live, ask: Ask) {
+    let mut inner = live.lock();
+    let Some(open) = inner.open.as_mut().filter(|open| open.playing.is_some() && open.asks.len() < 20) else { return };
+    open.asks.push_back(match ask {
+        Ask::Skip { n } => json!({ "t": "do", "do": "skip", "n": n }),
+        Ask::Seek { ms } if ms.is_finite() => json!({ "t": "do", "do": "seek", "ms": ms.clamp(0.0, 1e9).round() }),
+        Ask::Seek { .. } => return,
+    });
+    live.changed();
+}
+
+/// How late it is here, to stay in step. With it comes how far behind the
 /// host they are, and whether their Wi-Fi is too slow for the picture.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -651,6 +676,7 @@ async fn run_guest(live: Shared, mut socket: WebSocket, from: SocketAddr) {
                 if !pace.allow(Instant::now()) { return; }
                 match message {
                     Some(Ok(Message::Text(text))) => {
+                        if let Ok(wish) = serde_json::from_str::<Ask>(&text) { ask(&live, wish); continue; }
                         let Some(Ping { c, behind, slow }) = serde_json::from_str(&text).ok().filter(|ping: &Ping| ping.c.is_finite() && ping.behind.is_finite()) else { return };
                         if let Some(open) = live.lock().open.as_mut() { open.hear(id, behind, slow); }
                         if !send(&mut socket, &json!({ "t": "pong", "c": c, "s": now_ms() }).to_string()).await { return; }
@@ -667,6 +693,21 @@ async fn run_guest(live: Shared, mut socket: WebSocket, from: SocketAddr) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_guest_skips_for_everybody() {
+        let (live, ..) = opened();
+        let read = |text: &str| serde_json::from_str::<Ask>(text);
+        ask(&live, read(r#"{"do":"skip","n":1}"#).unwrap());
+        assert!(live.lock().open.as_ref().unwrap().asks.is_empty(), "nothing plays");
+        from_app(&live, 1, playing(20_000.0));
+        ask(&live, read(r#"{"do":"skip","n":-2}"#).unwrap());
+        ask(&live, read(r#"{"do":"seek","ms":-5}"#).unwrap());
+        assert_eq!(live.lock().open.as_ref().unwrap().asks, [json!({ "t": "do", "do": "skip", "n": -2 }), json!({ "t": "do", "do": "seek", "ms": 0.0 })]);
+        for _ in 0..50 { ask(&live, Ask::Skip { n: 1 }); }
+        assert_eq!(live.lock().open.as_ref().unwrap().asks.len(), 20);
+        for bad in [r#"{"do":"stop"}"#, r#"{"do":"skip","n":1,"url":"x"}"#, r#"{"do":"skip","n":1000}"#, r#"{"c":1}"#] { assert!(read(bad).is_err(), "{bad}"); }
+    }
 
     #[tokio::test]
     async fn slow_wifi_gets_a_smaller_picture() {

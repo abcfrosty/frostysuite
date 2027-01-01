@@ -268,7 +268,7 @@ const LinkPanel = () => {
             {view !== null && !running && !company && door === null && <div className={styles['text']}>This part is not running. Close Movies and open it again with its icon.</div>}
             {view === 'friends' && (running || company) && <section><Friends ask={ask} working={working} /></section>}
             {view === 'screen' && (running || door !== null) && <section><LivePanel /></section>}
-            {view === 'phone' && running && <section><PhonePanel /><Remote ask={ask} working={working} /></section>}
+            {view === 'phone' && running && <section><PhonePanel ready={true} /><Remote ask={ask} working={working} /></section>}
         </div>
     );
 };
