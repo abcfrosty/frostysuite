@@ -15,7 +15,7 @@ def changes(folder):
     found = re.findall(r'^## ([\d.]+)\s*\n(.*?)(?=^## |\Z)', (folder / 'changes.md').read_text('utf8'), re.M | re.S)
     return [(version, text.strip()) for version, text in found]
 
-def read():
+def read(out=True):
     apps = {}
     for id, known in installer().items():
         folder = HERE / 'apps' / id
@@ -28,7 +28,8 @@ def read():
         for picture in [app['demo'], *app['pictures']]:
             if not (folder / 'pictures' / picture['file']).is_file(): stop(f'apps/{id}/pictures/{picture["file"]} is missing.')
         app['changes'] = changes(folder)
-        if app['version'] and (not app['changes'] or app['changes'][0][0] != app['version']): stop(f'{id}: changes.md does not begin with version {app["version"]}.')
+        # While a release is made, changes.md is ahead of the pages. Once it is out they have to agree.
+        if out and app['version'] and (not app['changes'] or app['changes'][0][0] != app['version']): stop(f'{id}: changes.md does not begin with version {app["version"]}.')
         apps[id] = app
     return apps
 
@@ -195,7 +196,7 @@ def view(folder, apps):
             page = folder / f'{name}.html'; page.write_text(f'<!doctype html><base href="{text.parent.as_uri()}/"><meta charset=utf-8><style>body{{background:#0d1117;color:#f0f6fc;font:16px/1.5 "Segoe UI";margin:0;padding:32px;width:830px}}img{{max-width:100%}}a{{color:#4493f8}}h2{{border-bottom:1px solid #3d444d;padding-bottom:.3em}}table{{border-collapse:collapse}}td,th{{border:1px solid #3d444d;padding:6px 13px}}</style><main>{body}</main>', 'utf8')
             painter.page(page.as_uri(), 894, 900, folder / f'{name}.png', True)
 
-apps = read()
+apps = read(out=not {'--notes', '--released'} & set(sys.argv))
 if '--view' in sys.argv: view(sys.argv[sys.argv.index('--view') + 1], apps); sys.exit()
 if '--released' in sys.argv:  # the release is out: its versions go onto the pages
     parts = json.loads((pathlib.Path(sys.argv[sys.argv.index('--released') + 1]) / 'suite.json').read_text('utf8'))['parts']

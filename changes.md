@@ -1,5 +1,8 @@
 # What changed in Frostysuite
 
+## 1.0.3
+- New pictures of Clipper, with a calmer Minecraft clip
+
 ## 1.0.2
 - Real pictures of Movies and Clipper, so you see what you get
 

@@ -1,3 +1,8 @@
+## 1.0.3
+- Your Library has a Watched tab next to the Watchlist. Everything you watch to the end goes there by itself, with the day you watched it
+- Pick another source after the small player and the film fills the window again. It could stay stuck in the corner
+- Switch to another film or source and your place in the last one is kept to the second
+
 ## 1.0.2
 - The captions inside a film now show in the phone app too, in every language the film has
 - Skip on your phone and the PC and the phone both move, by the seconds you chose, and stay together

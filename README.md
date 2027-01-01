@@ -36,11 +36,10 @@ Windows may warn you the first time, because the apps are not signed yet. Click 
 
 ## New
 
-**Movies 1.0.2**
-- The captions inside a film now show in the phone app too, in every language the film has
-- Skip on your phone and the PC and the phone both move, by the seconds you chose, and stay together
-- The Phone button always shows the QR code, also for a phone you set up before
-- The phone finds your PC again by itself when it was away for a moment
+**Movies 1.0.3**
+- Your Library has a Watched tab next to the Watchlist. Everything you watch to the end goes there by itself, with the day you watched it
+- Pick another source after the small player and the film fills the window again. It could stay stuck in the corner
+- Switch to another film or source and your place in the last one is kept to the second
 
 **Clipper 2.0.2**
 - A completely new look, for the clips, the player, the settings, the popup and the screenshot screen
