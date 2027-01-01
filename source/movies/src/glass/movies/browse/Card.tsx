@@ -61,7 +61,7 @@ const Card = memo(({ title, caption, seen, opening, onOpen, id, index, tabIndex 
             href={href}
             role={'link'}
             title={label}
-            aria-label={[label, caption, seen ? 'seen' : ''].filter(Boolean).join(', ')}
+            aria-label={[label, caption, title.note, seen ? 'seen' : ''].filter(Boolean).join(', ')}
             data-index={index}
             tabIndex={tabIndex}
             draggable={false}
@@ -108,6 +108,7 @@ const Card = memo(({ title, caption, seen, opening, onOpen, id, index, tabIndex 
             </div>
             <div className={styles['name']}>{title.name}</div>
             <div className={styles['caption']}>{caption}</div>
+            {title.note ? <div className={styles['note']}>{title.note}</div> : null}
         </a>
     );
 });

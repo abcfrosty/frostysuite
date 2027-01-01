@@ -5,6 +5,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 type Quality = 'best' | '2160p' | '1080p' | '720p';
 type CaptionEdge = 'none' | 'shadow' | 'outline';
+type MiniCorner = `${'top' | 'bottom'} ${'left' | 'right'}`;
 
 // Home: the order of the rows, the ones switched off, and the rows of add-ons switched on.
 type HomePrefs = { order: string[], hidden: string[], shown: string[] };
@@ -27,6 +28,8 @@ type GlassPrefs = {
     barSize: number,
     // Whether the grip for it was used before. Until then it says what it is for.
     barSizeKnown: boolean,
+    // Where the small picture of a film sits that goes on beside other screens.
+    miniCorner: MiniCorner,
     speedPresets: number[],
     home: HomePrefs,
     // The first setup opens by itself once, and its card on Home can be put away.
@@ -50,6 +53,7 @@ const DEFAULT_PREFS: GlassPrefs = {
     captionEdge: 'outline',
     barSize: 100,
     barSizeKnown: false,
+    miniCorner: 'bottom right',
     speedPresets: [0.75, 1, 1.25, 1.5, 2],
     home: { order: [], hidden: [], shown: [] },
     setupSeen: false,

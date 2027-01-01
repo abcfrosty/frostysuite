@@ -5,8 +5,9 @@
 #   .\release.ps1 -Tag 2027.1.6                        only what changed by itself (Frostysuite), Movies is carried forward
 #   -Before file    the suite.json of the last release. Without it, it is fetched from GitHub with gh.
 #   -First          there is no release yet
+#   -App folder     a finished build of Movies. Without it, the one installed here is taken
 #   -NoBuild        take target\release\Frostysuite.exe as it is
-param([Parameter(Mandatory)][string]$Tag, [string]$Movies, [string]$Clipper, [string]$Before, [switch]$First, [switch]$NoBuild)
+param([Parameter(Mandatory)][string]$Tag, [string]$Movies, [string]$Clipper, [string]$Before, [string]$App, [switch]$First, [switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
 $repo = 'abcfrosty/frostysuite'
 $here = $PSScriptRoot
@@ -63,7 +64,7 @@ try {
         $files = @([pscustomobject]@{ Name = 'companion/frosty-companion.exe'; Path = "$suite\companion\frosty-companion.exe" },
                    [pscustomobject]@{ Name = 'companion/tunnel/cloudflared.exe'; Path = "$suite\companion\tunnel\cloudflared.exe" },
                    [pscustomobject]@{ Name = 'movies/movies.ico'; Path = "$suite\movies\movies.ico" })
-        $app = "$suite\movies\app"
+        $app = if ($App) { (Resolve-Path $App).Path.TrimEnd('\') } else { "$suite\movies\app" }
         $inside = if (Test-Path "$app\version.txt") { (Get-Content "$app\version.txt" -Raw).Trim() }
         if ($inside -ne $Movies) { throw "The built Movies says it is version '$inside', not $Movies. Change scripts-glass\version.txt and build it again." }
         # Maps are only for finding mistakes and make the download bigger.

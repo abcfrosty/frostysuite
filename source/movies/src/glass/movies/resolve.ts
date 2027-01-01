@@ -194,9 +194,13 @@ export const resolve = async (parsed: Parsed): Promise<Resolved | null> => {
     // An episode is always short, so a length only means something for a film.
     if (filters.kind === 'all' && (filters.min !== null || filters.max !== null)) filters.kind = 'movie';
     if (parsed.rest.length > 0) {
-        if (!maybe) return null;
-        filters.people = [...filters.people, maybe];
-        names[parsed.rest] = maybe.name;
+        // Next to a feeling a word nobody understood is just talk, and only a full name is somebody.
+        const talk = filters.feels.length > 0 && (!maybe || !parsed.rest.includes(' ') || nameScore(parsed.rest, maybe.name) < EXACT);
+        if (!talk) {
+            if (!maybe) return null;
+            filters.people = [...filters.people, maybe];
+            names[parsed.rest] = maybe.name;
+        }
     }
     return { parsed, filters, names, unknown };
 };

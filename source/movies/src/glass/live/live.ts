@@ -19,6 +19,8 @@ export type LiveState = {
     viewers: number,
     // How the picture gets there while somebody watches: as it is, or converted.
     way: 'copy' | 'card' | 'processor' | null,
+    // The captions inside this film are pictures, which another device can't show.
+    pictures: boolean,
     problem: 'ffmpeg' | 'address' | 'unreadable' | 'lost' | null,
     // Why it ended by itself.
     notice: string,
@@ -33,7 +35,7 @@ const CLOSED: Record<string, string> = {
     guessing: 'Somebody tried to guess the code, so it was switched off. Start again for a new link.',
 };
 
-let state: LiveState = { door: null, ready: null, quality: 'best', viewers: 0, way: null, problem: null, notice: '' };
+let state: LiveState = { door: null, ready: null, quality: 'best', viewers: 0, way: null, pictures: false, problem: null, notice: '' };
 const listeners = new Set<() => void>();
 
 const set = (changes: Partial<LiveState>) => {
@@ -69,7 +71,7 @@ const report = () => {
         },
         onMessage: (message) => {
             if (message.t === 'watching') {
-                set({ viewers: message.viewers, way: message.way, problem: message.problem });
+                set({ viewers: message.viewers, way: message.way, pictures: message.pictures === true, problem: message.problem });
             } else if (message.t === 'closed' && state.door !== null) {
                 end(CLOSED[message.why] ?? '');
             } else if (message.t === 'replaced') {
@@ -88,14 +90,14 @@ const report = () => {
             socket.send({ t: 'nothing' });
             return;
         }
-        const { videoUrl, audioTrack, title, subtitle, durationMs, paused, buffering, speed, cues } = session.info;
+        const { videoUrl, audioTrack, title, subtitle, durationMs, paused, buffering, speed, cues, insideCaptions } = session.info;
         if (cues !== sentCues) {
             sentCues = cues;
             // The session may only know when captions show, not what they say. Then there are none to send.
             const lines = (cues ?? []).filter(({ text }) => text);
             socket.send({ t: 'captions', cues: lines.map(({ start, end, text }) => [start, end, text]) });
         }
-        const facts = { url: videoUrl, audio: audioTrack, title, subtitle, durationMs, paused, buffering, speed };
+        const facts = { url: videoUrl, audio: audioTrack, words: insideCaptions, title, subtitle, durationMs, paused, buffering, speed };
         const key = JSON.stringify(facts);
         if (key === sentKey && !read.jumped && now - sentAt < REPORT) return;
         sentKey = key;

@@ -22,6 +22,8 @@ export type Title = {
     countries: string[],
     directors: string[],
     cast: string[],
+    // Why it is in this list, in a few words.
+    note?: string,
 };
 
 export type Person = {

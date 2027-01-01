@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
+import useMini from 'stremio/glass/mini/store';
 import { useBinaryState, usePlatform } from 'stremio/common';
 import { UpdateBanner } from 'stremio/components';
 
@@ -12,7 +13,9 @@ const UpdaterBanner = ({ className }: Props) => {
     const { t } = useTranslation();
     const { shell } = usePlatform();
     const [visible, show, hide] = useBinaryState(false);
-    const isPlayer = useMatch('/player/*');
+    const isPlayer = useMatch('/player/*') !== null;
+    const mini = useMini();
+    const playing = isPlayer || mini;
 
     const onInstallClick = useCallback(() => {
         shell.send('autoupdater-notif-clicked');
@@ -29,7 +32,7 @@ const UpdaterBanner = ({ className }: Props) => {
     return (
         <UpdateBanner
             className={className}
-            visible={visible && isPlayer === null}
+            visible={visible && !playing}
             label={t('UPDATER_TITLE')}
             actionLabel={t('UPDATER_INSTALL_BUTTON')}
             closeLabel={t('BUTTON_CLOSE')}

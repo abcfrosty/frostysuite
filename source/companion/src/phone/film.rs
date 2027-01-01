@@ -187,7 +187,7 @@ impl Film {
         let moments: Vec<String> = (first + 1..self.count()).map(|number| format!("{:.2}", number as f64 * LENGTH - 0.01)).collect();
         // Without any moment ffmpeg needs at least one, and this one never comes.
         let moments = if moments.is_empty() { format!("{:.2}", self.length() + 100.0) } else { moments.join(",") };
-        let Ok(mut child) = convert::start(&self.tool, &self.url, &self.probe, 0, first as f64 * LENGTH, kind, quality, Some(&moments)) else { return false };
+        let Ok(mut child) = convert::start(&self.tool, &self.url, &self.probe, 0, first as f64 * LENGTH, kind, quality, Some(&moments), None) else { return false };
         let Some(mut out) = child.stdout.take() else { return false };
         let mut news = self.news.subscribe();
         let (mut start, mut known, mut moof, mut made) = (Vec::new(), None, Vec::new(), first);

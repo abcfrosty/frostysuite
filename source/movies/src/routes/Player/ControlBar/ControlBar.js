@@ -110,6 +110,7 @@ const ControlBar = React.memo(React.forwardRef(({
     onSeekStepRequested,
     seekStep,
     openMenu,
+    hidden,
     onToggleSubtitlesMenu,
     onToggleAudioMenu,
     onToggleSpeedMenu,
@@ -354,7 +355,7 @@ const ControlBar = React.memo(React.forwardRef(({
                             }
                             <BarButton className={styles['inline-button']} label={t('MORE')} icon={'more-horizontal'} disabled={!stream} {...menuProps('options')} onMouseDown={onOptionsButtonMouseDown} onClick={onToggleOptionsMenu} />
                         </ButtonsMenu>
-                        {container || menusHidden ? null : <SizeGrip hint={openMenu === null} className={classnames({ 'menu-anchor': lastMenu.current === 'scale' })} bar={barRef} largest={largest} size={size} onOpen={() => onTogglePanel('scale')} onMouseDown={onPanelButtonMouseDown} />}
+                        {container || menusHidden ? null : <SizeGrip hint={openMenu === null && !hidden} className={classnames({ 'menu-anchor': lastMenu.current === 'scale' })} bar={barRef} largest={largest} size={size} onOpen={() => onTogglePanel('scale')} onMouseDown={onPanelButtonMouseDown} />}
                     </div>
                 </div>
             </div>
@@ -384,6 +385,7 @@ ControlBar.propTypes = {
     onSeekStepRequested: PropTypes.func,
     seekStep: PropTypes.number,
     openMenu: PropTypes.string,
+    hidden: PropTypes.bool,
     captionsAvailable: PropTypes.bool,
     seekable: PropTypes.bool,
     buffering: PropTypes.bool,

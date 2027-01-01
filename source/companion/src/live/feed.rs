@@ -37,7 +37,7 @@ impl Run {
 }
 
 #[derive(Clone, PartialEq, Debug)]
-pub struct Source { pub url: String, pub audio: usize, pub quality: Quality }
+pub struct Source { pub url: String, pub audio: usize, pub quality: Quality, pub words: Option<usize> }
 
 /// Why a turn ended.
 enum End {
@@ -118,12 +118,26 @@ async fn work(live: &Shared, source: &Source, film: u64, at: f64, way: usize, ea
     let ways = convert::ways(&tool, &probe, source.quality, false).await;
     let Some(&way) = ways.get(way) else { return End::Hopeless("unreadable") };
     let sound = if source.audio < probe.sounds.len() { source.audio } else { 0 };
+    let words = source.words.filter(|words| probe.words.get(*words) == Some(&true));
+    live.pictures(source.words.is_some_and(|words| probe.words.get(words) == Some(&false)));
     // At the very end there is nothing left to start from.
     let from = (at - earlier).min(probe.length.unwrap_or(f64::MAX) - 3.0).max(0.0);
-    let Ok(mut child) = convert::start(&tool, &source.url, &probe, sound, from, way, source.quality, None) else { return End::Useless };
+    let Ok(mut child) = convert::start(&tool, &source.url, &probe, sound, from, way, source.quality, None, words) else { return End::Useless };
     let Some(mut out) = child.stdout.take() else { return End::Useless };
     let mut began = false;
-    let read = read(live, film, &mut out, way, from, earlier > 0.0, &mut began).await;
+    let mut said = std::pin::pin!(hear(live, child.stderr.take()));
+    let mut silent = false;
+    let read = {
+        let mut read = std::pin::pin!(read(live, film, &mut out, way, from, earlier > 0.0, &mut began));
+        loop {
+            tokio::select! {
+                end = &mut read => break end,
+                // Read on their own, because ffmpeg waits for whoever does not listen.
+                _ = &mut said, if !silent => silent = true,
+            }
+        }
+    };
+    if read.is_ok() && !silent { let _ = timeout(Duration::from_secs(1), said).await; }
     drop(out);
     let good = matches!(timeout(Duration::from_secs(5), child.wait()).await, Ok(Ok(status)) if status.success());
     match read {
@@ -140,6 +154,36 @@ async fn work(live: &Shared, source: &Source, film: u64, at: f64, way: usize, ea
     }
     live.finish();
     pending().await
+}
+
+/// The captions inside the film, as ffmpeg comes to them.
+async fn hear(live: &Shared, words: Option<impl AsyncRead + Unpin>) {
+    let Some(mut words) = words else { return };
+    let (mut text, mut part) = (Vec::new(), [0u8; 4096]);
+    while let Ok(length @ 1..) = words.read(&mut part).await {
+        text.extend_from_slice(&part[..length]);
+        for cue in cues(&mut text) { live.say(cue); }
+        if text.len() > 1 << 16 { return; }
+    }
+}
+
+/// Takes the finished ones out. ffmpeg writes the empty line before each one, so the newest is finished at its last line end.
+fn cues(text: &mut Vec<u8>) -> Vec<(f64, f64, String)> {
+    if text.last() != Some(&b'\n') { return Vec::new(); }
+    let Ok(whole) = std::str::from_utf8(text) else { return Vec::new() };
+    let time = |text: &str| text.trim().split(':').try_fold(0.0, |sum, part| part.parse::<f64>().ok().map(|value| sum * 60.0 + value)).map(|seconds| (seconds * 1000.0).round());
+    let read = |block: &str| {
+        let (times, words) = block.trim_start().split_once('\n')?;
+        let (start, end) = times.split_once(" --> ")?;
+        let words = words.trim();
+        (!words.is_empty()).then_some((time(start)?, time(end.split(' ').next()?)?, words.to_string()))
+    };
+    let mut blocks: Vec<&str> = whole.split("\n\n").collect();
+    let last = blocks.pop().unwrap_or_default();
+    let mut found: Vec<_> = blocks.into_iter().filter_map(read).collect();
+    let rest = match read(last) { Some(cue) => { found.push(cue); String::new() } None => last.to_string() };
+    *text = rest.into_bytes();
+    found
 }
 
 /// One box as it comes. Nothing at the end of the stream.

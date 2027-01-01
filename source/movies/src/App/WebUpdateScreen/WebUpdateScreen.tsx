@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMatch } from 'react-router';
+import useMini from 'stremio/glass/mini/store';
 import { UpdateBanner } from 'stremio/components';
 import useServiceWorkerUpdater from './useServiceWorkerUpdater';
 import styles from './WebUpdateScreen.less';
@@ -10,18 +11,20 @@ import styles from './WebUpdateScreen.less';
 const WebUpdateScreen = () => {
     const { t } = useTranslation();
     const { state, dismissed, applyUpdate, dismissUpdate } = useServiceWorkerUpdater();
-    const isPlayer = useMatch('/player/*');
+    const isPlayer = useMatch('/player/*') !== null;
+    const mini = useMini();
+    const playing = isPlayer || mini;
     const autoApply = state.status === 'ready' && state.autoApply;
     const promptVisible =
         !dismissed &&
-        isPlayer === null &&
+        !playing &&
         (state.status === 'ready' || state.status === 'reload-ready');
 
     useEffect(() => {
-        if (autoApply && isPlayer === null) {
+        if (autoApply && !playing) {
             applyUpdate();
         }
-    }, [applyUpdate, autoApply, isPlayer]);
+    }, [applyUpdate, autoApply, playing]);
 
     if (state.status === 'applying') {
         return (

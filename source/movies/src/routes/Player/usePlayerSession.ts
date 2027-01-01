@@ -18,6 +18,8 @@ type VideoState = {
     playbackSpeed: number | null,
     audioTracks?: { id: string }[] | null,
     selectedAudioTrackId?: string | null,
+    subtitlesTracks?: { id: string, origin?: string }[] | null,
+    selectedSubtitlesTrackId?: string | null,
     extraSubtitlesDelay: number | null,
 };
 
@@ -92,16 +94,18 @@ const usePlayerSession = ({ containerRef, clock, state, captionFile, metaId, typ
     const paused = state.paused ?? stopped;
     const buffering = !stopped && (!hasStream || state.loaded !== true || state.buffering === true);
     const audioTrack = Math.max(0, state.audioTracks?.findIndex(({ id }) => id === state.selectedAudioTrackId) ?? 0);
+    const inside = state.subtitlesTracks?.filter(({ id }) => id.startsWith('EMBEDDED_')).findIndex(({ id }) => id === state.selectedSubtitlesTrackId) ?? -1;
+    const insideCaptions = captionFile === null && inside >= 0 ? inside : null;
     const session = useMemo(() => isStarted ? {
         info: {
-            metaId, type, videoId, title, subtitle, poster, videoUrl, audioTrack, cues, captionDelayMs, paused, buffering,
+            metaId, type, videoId, title, subtitle, poster, videoUrl, audioTrack, cues, insideCaptions, captionDelayMs, paused, buffering,
             durationMs: state.duration,
             speed: state.playbackSpeed ?? 1,
             volume: state.volume ?? 100,
             muted: state.muted === true,
         },
         controls: stableControls,
-    } : null, [isStarted, metaId, type, videoId, title, subtitle, poster, videoUrl, audioTrack, cues, captionDelayMs, paused, buffering, state.duration, state.playbackSpeed, state.volume, state.muted, stableControls]);
+    } : null, [isStarted, metaId, type, videoId, title, subtitle, poster, videoUrl, audioTrack, cues, insideCaptions, captionDelayMs, paused, buffering, state.duration, state.playbackSpeed, state.volume, state.muted, stableControls]);
 
     useEffect(() => setPlayerSession(session), [session]);
     useEffect(() => () => setPlayerSession(null), []);

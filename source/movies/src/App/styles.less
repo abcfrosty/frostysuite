@@ -61,6 +61,7 @@
     --player-foreground-color: rgba(255, 255, 255, 0.9);
     --background-color-primary: rgba(12, 11, 17, 1);
     --background-color-secondary: rgba(26, 23, 62, 1);
+    --app-background: linear-gradient(41deg, var(--background-color-primary) 0%, var(--background-color-secondary) 100%);
     --foreground-color-primary: rgba(255, 255, 255, 0.9);
     --foreground-color-secondary: rgb(202, 196, 208);
     --accent-color: rgb(123, 91, 245);
@@ -192,7 +193,7 @@ html {
     body {
         width: 100%;
         height: 100%;
-        background: linear-gradient(41deg, var(--background-color-primary) 0%, var(--background-color-secondary) 100%);
+        background: var(--app-background);
         -webkit-font-smoothing: antialiased;
 
         :global(#app) {
@@ -316,11 +317,16 @@ html {
     }
 }
 
-:global(html[data-seasonal]) body {
+:global(html[data-seasonal]) body, :global(html[data-seasonal] .screens.cut) {
     background:
         var(--theme-texture) center top / 48rem auto repeat,
         radial-gradient(ellipse at 0% 0%, var(--background-color-secondary), transparent 55%),
         linear-gradient(41deg, var(--background-color-primary), var(--background-color-secondary));
+}
+
+// A film behind the page makes the page itself see-through. The screens beside its small picture keep their background.
+:global(.screens.cut) {
+    background: var(--app-background);
 }
 
 // A row is held with the mouse and slides along.

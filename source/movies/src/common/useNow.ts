@@ -1,7 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 import { useCallback, useSyncExternalStore } from 'react';
-import { useRouteActive } from 'stremio/common/useRouteFocused';
+import { useRouteLive } from 'stremio/common/useRouteFocused';
 
 const createClock = (intervalMs: number) => {
     let now = Date.now();
@@ -43,7 +43,7 @@ const clocks = new Map<number, ReturnType<typeof createClock>>();
 const unsubscribe = () => undefined;
 
 const useNow = (enabled: boolean, intervalMs: number): number => {
-    const active = useRouteActive();
+    const active = useRouteLive();
     const clock = clocks.get(intervalMs) ?? createClock(intervalMs);
     if (!clocks.has(intervalMs)) clocks.set(intervalMs, clock);
     const subscribe = useCallback((listener: () => void) => enabled && active ? clock.subscribe(listener) : unsubscribe, [enabled, active, clock]);

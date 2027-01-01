@@ -1,6 +1,6 @@
 // Builds the real version and puts it where the Movies app takes it from: node scripts-glass/release.js [folder]
 // The old version stays until the new one is complete, so a failed build never leaves a broken app.
-const { execFile, spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -23,6 +23,23 @@ fs.copyFileSync(path.join(__dirname, 'version.txt'), path.join(fresh, 'version.t
 for (const name of fs.readdirSync(fresh, { recursive: true })) {
     if (name.endsWith('.map')) fs.rmSync(path.join(fresh, name));
 }
+// What the page on that port shows right now.
+const textOf = async (portFile, port) => {
+    const [debug] = fs.readFileSync(portFile, 'utf8').split('\n');
+    const pages = await (await fetch(`http://127.0.0.1:${debug.trim()}/json/list`)).json();
+    const socket = new WebSocket(pages.find(({ url }) => url.startsWith(`http://127.0.0.1:${port}/`)).webSocketDebuggerUrl);
+    try {
+        return await new Promise((resolve, reject) => {
+            setTimeout(reject, 3000);
+            socket.onerror = reject;
+            socket.onopen = () => socket.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: 'document.body.innerText' } }));
+            socket.onmessage = ({ data }) => resolve(String(JSON.parse(data).result?.result?.value));
+        });
+    } finally {
+        socket.close();
+    }
+};
+
 // A build can succeed and still show an empty page. So a hidden browser opens it before it may replace the old one.
 const opens = async () => {
     const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json', '.svg': 'image/svg+xml' };
@@ -38,10 +55,21 @@ const opens = async () => {
     // A fresh Edge profile signs itself in with the Windows account and starts to sync. Never for a check.
     const edge = path.join(process.env['ProgramFiles(x86)'], 'Microsoft', 'Edge', 'Application', 'msedge.exe');
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'movies-check-'));
-    const page = await new Promise((resolve) => execFile(edge, ['--headless', '--inprivate', '--disable-sync', '--no-first-run', '--disable-features=msImplicitSignin', '--disable-gpu', '--mute-audio', `--user-data-dir=${profile}`, '--virtual-time-budget=15000', '--timeout=30000', '--dump-dom', `http://127.0.0.1:${server.address().port}/#/settings`], { maxBuffer: 1 << 26, timeout: 60000 }, (_, text) => resolve(text || '')));
+    // In real time and until it is there: a browser with sped-up time sometimes looked before the page was drawn.
+    const browser = spawn(edge, ['--headless', '--inprivate', '--disable-sync', '--no-first-run', '--disable-features=msImplicitSignin', '--disable-gpu', '--mute-audio', '--remote-debugging-port=0', `--user-data-dir=${profile}`, `http://127.0.0.1:${server.address().port}/#/settings`], { stdio: 'ignore', windowsHide: true });
+    const closed = new Promise((resolve) => browser.on('exit', resolve));
+    let good = false;
+    for (const end = Date.now() + 30000; !good && Date.now() < end;) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const text = await textOf(path.join(profile, 'DevToolsActivePort'), server.address().port).catch(() => '');
+        good = text.includes('Playback') && text.includes('Connections');
+    }
+    browser.kill();
+    await closed;
+    server.closeAllConnections();
     server.close();
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-    return page.includes('Playback') && page.includes('Connections');
+    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+    return good;
 };
 
 const finish = async () => {

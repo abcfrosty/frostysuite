@@ -1,3 +1,4 @@
+import { getFeel, readFeel, readState, type FoundFeel } from './feel';
 import { describeLength, describeYears, fromDecades, type Filters, type Sort } from './filters';
 import { genreLabel } from './genres';
 import { COUNTRIES, countryName, LANGUAGES, languageName } from './places';
@@ -52,6 +53,10 @@ const NOUNS: Record<string, 'movie' | 'series' | 'all'> = {
     series: 'series', show: 'series', shows: 'series', tv: 'series', sitcom: 'series', sitcoms: 'series', miniseries: 'series',
     something: 'all', anything: 'all', stuff: 'all', one: 'all', ones: 'all', titles: 'all',
 };
+// What people say around what they mean when they just talk. Only skipped next to a feeling, since titles are made of such words too.
+const CHATTER = new Set(('shit shits fuck fucking fuckin bro bruh g yk ykwim lol lmao pls plz idk like or be feel feels feeling make makes would will could can should more less so much just if then than this these those they them he she you your u people ppl someone somebody everyone ' +
+    'have has had been get gets end ending night today right now rn am im ive i\'ve i\'ll ill i\'d id because cuz cause super extremely extremley extremly hella mad kinda kinds sorta lot lots bit little days time while after day mood recommend suggest know think not too no yes hard crazy insane dont don\'t cant can\'t ' +
+    'literally honestly basically actually truly well all every everything single way into up out off over vibe vibes thing things kill wanna tryna gonna gotta sum smth sumn there here how what why new lately again alone myself as at do does did ok okay hey yo man dude possible come comes ass idc whatever honest life picks options nothing old story stories good bad watch movie movies film films').split(' '));
 const ARTICLES = new Set(['a', 'an', 'the']);
 const SELDOM = new Set(['prime', 'auction', 'faction', 'grime', 'clime', 'factions', 'crimea', 'dramas', 'spots', 'spore', 'spirit', 'short', 'shirt', 'mister', 'horrors', 'weston', 'musician', 'eastern', 'finding', 'forward', 'planet']);
 
@@ -91,6 +96,7 @@ const PLACES = new Map<string, { language?: string, country?: string }>([
     ...COUNTRIES.flatMap(({ code, words }) => words.map((word) => [word, { country: code }] as const)),
 ]);
 
+const LATELY = 8;
 const SHORT = 90;
 const LONG = 150;
 const AROUND = 12;
@@ -362,6 +368,37 @@ export const parse = (text: string, now = new Date()): Parsed => {
         return ['new', 'recent'].includes(at(index)) ? years(thisYear - 2, null, 1) : years(null, 1979, 1);
     };
 
+    const feeling = ({ id, length: count, weak }: FoundFeel): Find => ({
+        length: count,
+        weak,
+        id: `feel-${id}`,
+        label: getFeel(id)!.label,
+        apply: ({ filters }) => {
+            filters.feels = [...new Set([...filters.feels ?? [], id])];
+        },
+    });
+
+    // "make me cry", "that fucks with my head", "sad movies"
+    const findFeel = (index: number): Find | null => {
+        const said = readFeel(words.slice(index));
+        if (said) return feeling(said);
+        const state = genreAt(index) === 0 ? readState(words.slice(index)) : null;
+        return state && describesNext(index + state.length) ? feeling(state) : null;
+    };
+
+    // "that people love so much": the best liked first.
+    const findLoved = (index: number): Find | null => {
+        const match = words.slice(index).join(' ').match(/^(?:(?:that |which )?(people|ppl|everyone|everybody|critics|the internet)(?: (?:really|just|all|actually|absolutely))* (?:l[o0]+ves?|l[o0]+ved|adores?|(?:is |are )?obsess(?:ed)?(?: with| over)?|raves? about|(?:can't|cant|can not|never) stop talking about|talks? about|recommends?)(?: (?:(?:so|os|to|too|very|really) (?:much|death)|a lot))?|highly loved|well loved|beloved|masterpieces?|must-? ?see|must-? ?watch|critically acclaimed)(?= |$)/);
+        return match ? { length: match[0].split(' ').length, id: 'sort', label: 'Loved by many', weak: !['people', 'ppl'].includes(match[1]), apply: ({ filters }) => Object.assign(filters, { sort: 'rating' }) } : null;
+    };
+
+    // "kinda recent", "not too old"
+    const findLately = (index: number): Find | null => {
+        const match = words.slice(index).join(' ').match(/^(?:(?:(?:kinda|kind of|sorta|sort of|somewhat|pretty|fairly|relatively|semi) )+(?:recent|new|newer|modern)|(?:not|nothing) (?:(?:that|too|super|so) )?(?:old|ancient)|recent-?ish|new-?ish|(?:from |in |of )?(?:the )?(?:more )?recent years)(?= |$)/);
+        if (match) return years(thisYear - LATELY, null, match[0].split(' ').length);
+        return parsed.filters.feels && ['recent', 'recently', 'newer', 'modern'].includes(at(index)) ? years(thisYear - LATELY, null, 1, true) : null;
+    };
+
     const findTopic = (index: number): Find | null => {
         for (let size = longestTopic; size > 0; size--) {
             const topic = phrase(index, size).length > 0 ? topicOf(phrase(index, size)) : null;
@@ -379,7 +416,7 @@ export const parse = (text: string, now = new Date()): Parsed => {
         return null;
     };
 
-    const FINDERS = [findSeen, findNot, findRating, findYears, findLength, findAge, findGenre, findKind, findPlace, findTopic];
+    const FINDERS = [findSeen, findFeel, findLoved, findLately, findNot, findRating, findYears, findLength, findAge, findGenre, findKind, findPlace, findTopic];
     const find = (index: number): Find | null => {
         for (const finder of FINDERS) {
             const found = finder(index);
@@ -462,6 +499,21 @@ export const parse = (text: string, now = new Date()): Parsed => {
         const word = at(index);
         const opens = index === 0;
 
+        // "…or something, like i want some…" compares with nothing.
+        if (word === 'like' && /^(?:i (?:want|wanna|need|would|just|really)|i'?[dm]|(?:some|sum) shit|something (?:that|i|to)|really|super|you know|(?:that|this|these|those) (?:come|comes|coming|pop|pops|show|shows|would|exist|please|pls)) /.test(`${words.slice(index + 1, index + 4).join(' ')} `)) {
+            used[index++] = 'filler';
+            continue;
+        }
+        // "sad and haunting", "like arrival but more depressing"
+        if ((parsed.filters.feels || parsed.like) && ['and', 'but', 'or', ',', 'also', 'even'].includes(at(index - 1)) && genreAt(index) === 0 && !readFeel(words.slice(index))) {
+            const state = readState(words.slice(index));
+            if (state) {
+                take(index, feeling(state));
+                index += state.length;
+                continue;
+            }
+        }
+
         // "movies like arrival", "similar to inception"
         const like = ['similar to', 'just like', 'kind of like', 'sort of like', 'along the lines of', 'in the style of', 'reminds me of'].find((mark) => phrase(index, mark.split(' ').length) === mark) ?? (word === 'like' && follows(index) ? 'like' : null);
         if (like) {
@@ -505,7 +557,9 @@ export const parse = (text: string, now = new Date()): Parsed => {
         // "movie about a heist", "that movie where he's stuck on mars": the rest is what happens in it.
         const story = ['set in', 'set on', 'set during', 'in which', 'about', 'where', 'when', 'involving', 'that takes place in', 'with', 'in', 'on', 'who', 'whose'].find((mark) => phrase(index, mark.split(' ').length) === mark);
         const known = find(index);
-        if (story && follows(index) && !(known && !known.weak)) {
+        // Somebody who talks about a feeling goes on talking: "in" and "with" start no story there.
+        const loose = ['with', 'in', 'on', 'who', 'whose', 'when'].includes(story ?? '') && parsed.filters.feels !== undefined;
+        if (story && !loose && follows(index) && !(known && !known.weak)) {
             const mark = story.split(' ').length;
             let end = index + mark;
             const parts: string[] = [];
@@ -517,7 +571,7 @@ export const parse = (text: string, now = new Date()): Parsed => {
             };
             const STORY_END = new Set(['with', 'starring', 'directed', 'by', 'featuring']);
             while (end < words.length) {
-                const strongFind = [findYears, findLength, findRating, findSeen].map((finder) => finder(end)).find((found) => found && !found.weak);
+                const strongFind = [findYears, findLength, findRating, findSeen, findFeel, findLoved, findLately].map((finder) => finder(end)).find((found) => found && !found.weak);
                 if (strongFind) break;
                 if (end > index + mark && STORY_END.has(at(end)) && !ARTICLES.has(at(end + 1)) && !findTopic(end + 1) && words.length - end > 2) break;
                 const topic = findTopic(end);
@@ -566,6 +620,12 @@ export const parse = (text: string, now = new Date()): Parsed => {
                     filters.genres = [...new Set([...filters.genres ?? [], ...genres])];
                 },
             });
+        });
+    }
+
+    if (parsed.filters.feels) {
+        used.forEach((state, index) => {
+            if (state === null && (CHATTER.has(at(index)) || readState([at(index)]))) used[index] = 'filler';
         });
     }
 

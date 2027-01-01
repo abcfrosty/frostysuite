@@ -11,7 +11,9 @@ mod guard;
 mod link;
 mod live;
 mod media;
+mod mini;
 mod night;
+mod outside;
 mod phone;
 mod updates;
 
@@ -27,10 +29,14 @@ pub fn data_dir() -> PathBuf {
 }
 
 async fn hello() -> Json<serde_json::Value> {
-    Json(serde_json::json!({ "name": "frosty-companion", "version": env!("CARGO_PKG_VERSION"), "parts": ["night", "media", "link", "feeds", "phone"] }))
+    Json(serde_json::json!({ "name": "frosty-companion", "version": env!("CARGO_PKG_VERSION"), "parts": ["night", "media", "link", "feeds", "phone", "mini"] }))
 }
 
 fn main() {
+    #[cfg(debug_assertions)]
+    if outside::report() { return; }
+    // Tests run with a folder of their own, wherever they were started from.
+    if !cfg!(debug_assertions) && outside::left_to_the_desktop() { return; }
     if night::command_line() || apps::command_line() { return; }
     tauri::Builder::default()
         .setup(|app| {
@@ -44,6 +50,7 @@ fn main() {
                 .nest("/feeds", feeds::routes())
                 .nest("/torbox", torbox::routes())
                 .nest("/apps", apps::routes())
+                .nest("/mini", mini::routes())
                 .nest("/chat", chat::routes())
                 .merge(apps::door())
                 .fallback(apps::files)
@@ -60,6 +67,7 @@ fn main() {
             });
             night::setup(app)?;
             apps::adopt();
+            mini::start();
             updates::start();
             // Windows starts it again if it ever crashes.
             unsafe { let _ = RegisterApplicationRestart(None, RESTART_NO_PATCH | RESTART_NO_REBOOT); }

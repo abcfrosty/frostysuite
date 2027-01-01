@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CONSTANTS, getKeyboardShortcutKey, languages, useFileDropListener, useInterval, useShortcut, useTimeout, useToast } from 'stremio/common';
+import { CONSTANTS, getKeyboardShortcutKey, languages, useFileDropListener, useInterval, useTimeout, useToast } from 'stremio/common';
 import {
     getDelayStepMultiplier,
     snapDelay,
@@ -21,6 +21,7 @@ import {
     mergeTracks,
 } from './subtitleSync';
 import { useClock } from 'stremio/glass/player/clock';
+import usePlayerShortcut from './usePlayerShortcut';
 import type {
     LiveSyncState,
     SubtitleSource,
@@ -787,13 +788,13 @@ const useSubtitles = ({
         };
     }, [applySubtitleStyle, setExtraSubtitlesTrack, t, toast, video.events]);
 
-    useShortcut('subtitlesDelay', startSubtitleDelayHold, !menusOpen);
+    usePlayerShortcut('subtitlesDelay', startSubtitleDelayHold, !menusOpen);
 
-    useShortcut('subtitlesSize', useCallback((combo) => {
+    usePlayerShortcut('subtitlesSize', useCallback((combo) => {
         combo === 1 ? updateSize(1) : updateSize(-1);
     }, [updateSize]), !menusOpen);
 
-    useShortcut('toggleSubtitles', useCallback(() => {
+    usePlayerShortcut('toggleSubtitles', useCallback(() => {
         const subtitlesEnabled = video.state.selectedSubtitlesTrackId !== null ||
             video.state.selectedExtraSubtitlesTrackId !== null;
 
@@ -833,7 +834,7 @@ const useSubtitles = ({
         video.state.subtitlesTracks,
     ]), !menusOpen);
 
-    useShortcut('subtitlesMenu', useCallback(() => {
+    usePlayerShortcut('subtitlesMenu', useCallback(() => {
         closeMenus();
         if (menuAvailable) {
             toggleSubtitlesMenu();

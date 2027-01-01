@@ -1,6 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import Safe from '../Safe';
 import PhoneLayer from './PhoneLayer';
+import { carryHome, readHome } from './home';
 import playAt from './player';
 import { unseal } from './seal';
 
@@ -19,14 +21,26 @@ const keepServer = async () => {
     await ctx({ action: 'UpdateSettings', args: { ...settings, streamingServerUrl: SERVER } });
 };
 
-// The login from the PC, locked with the secret from the QR picture. Used once and then gone from here.
-const login = async () => {
+// The login from the PC, locked with the secret from the QR picture. Right after scanning it waits here. Later the PC
+// still has it, for when the phone forgot: browsers clean up what was not used for a while.
+const findLogin = async (home: string | null) => {
     const text = sessionStorage.getItem(LOGIN);
-    if (text === null) return;
     sessionStorage.removeItem(LOGIN);
-    const { login: sealed, secret } = JSON.parse(text);
-    const token = unseal(secret, sealed);
-    if (token === null || (await profile()).auth !== null) return;
+    if (text !== null) return JSON.parse(text) as { login: string, secret: string };
+    const secret = home?.split('.')[1];
+    if (!secret) return null;
+    const { login } = await (await fetch('/login')).json();
+    return login ? { login, secret } : null;
+};
+
+const login = async (home: string | null) => {
+    if ((await profile()).auth !== null) {
+        sessionStorage.removeItem(LOGIN);
+        return;
+    }
+    const found = await findLogin(home);
+    const token = found && unseal(found.secret, found.login);
+    if (!token) return;
     await ctx({ action: 'Authenticate', args: { type: 'LoginWithToken', token } });
     for (let i = 0; i < 40; i++) {
         await wait(500);
@@ -40,18 +54,27 @@ const login = async () => {
 const startPhone = async () => {
     const place = document.createElement('div');
     document.body.appendChild(place);
-    createRoot(place).render(React.createElement(PhoneLayer));
+    createRoot(place).render(React.createElement(Safe, { name: 'The layer on the phone' } as never, React.createElement(PhoneLayer)));
 
+    const home = readHome();
+    carryHome(home);
     while (!window.core) await wait(50);
     await keepServer();
     // Another account or a reset of the settings brings the usual address back.
-    window.addEventListener('hashchange', () => { keepServer().catch(console.error); });
+    let loggedIn = (await profile()).auth !== null;
+    window.addEventListener('hashchange', async () => {
+        await keepServer().catch(console.error);
+        const before = loggedIn;
+        loggedIn = (await profile()).auth !== null;
+        // Logged out by hand, or the login is not good any more. Then it must not come back by itself.
+        if (before && !loggedIn) fetch('/login', { method: 'DELETE' }).catch(console.error);
+    });
 
     // Taken over from the PC, with the moment it was at.
     const at = Number(new URLSearchParams(location.search).get('at'));
-    if (location.search !== '') history.replaceState(null, '', `/${location.hash}`);
+    if (location.search !== '') history.replaceState(history.state, '', `/${location.hash}`);
     if (at > 0 && location.hash.startsWith('#/player/')) playAt(location.hash.slice(1), at);
-    await login();
+    await login(home);
 };
 
 export default startPhone;

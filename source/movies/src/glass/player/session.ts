@@ -19,6 +19,8 @@ export type PlayerInfo = {
     // The captions on screen in milliseconds of the video, null when there are none or they are inside the video.
     // These are the moments they really show at, so captionDelayMs is already in them.
     cues: { start: number, end: number, text: string }[] | null,
+    // The captions inside the film that show now, counted from 0. Their text never gets here, the player reads it itself.
+    insideCaptions: number | null,
     // The delay the captions have now.
     captionDelayMs: number,
     durationMs: number | null,

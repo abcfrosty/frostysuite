@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import Safe from '../Safe';
 import LinkLayer from './LinkLayer';
 
 let shown = false;
@@ -10,7 +11,7 @@ const showLayer = () => {
     shown = true;
     const place = document.createElement('div');
     document.body.appendChild(place);
-    createRoot(place).render(<LinkLayer />);
+    createRoot(place).render(<Safe name={'The layer over the picture'}><LinkLayer /></Safe>);
 };
 
 export default showLayer;

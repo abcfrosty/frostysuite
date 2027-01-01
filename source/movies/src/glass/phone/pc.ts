@@ -1,5 +1,6 @@
 import { COMPANION_URL, companion } from 'stremio/glass/companion';
 import { getPlayerSession } from 'stremio/glass/player/session';
+import { getPlayerPath } from 'stremio/glass/mini/store';
 import playAt from './player';
 
 // The PC's half of "Movies on the phone": does what the phone asks for, and says what plays so the phone can take over.
@@ -43,8 +44,8 @@ let askedAt = 0;
 
 const report = async () => {
     const session = getPlayerSession();
-    const route = location.hash.slice(1);
-    const playing = session !== null && route.startsWith('/player/');
+    const route = getPlayerPath();
+    const playing = session !== null && route !== null;
     if (!playing && !told) return;
     if (!on && Date.now() - askedAt < LOOK) return;
     askedAt = Date.now();

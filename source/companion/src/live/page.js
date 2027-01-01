@@ -117,7 +117,7 @@
             list = message;
         } else if (message.t === 'captions') {
             cues = message.cues.map(([start, end, text]) => ({ start: start / 1000, end: end / 1000, text: text.replace(/<[^>]*>|\{\\[^}]*\}/g, '') }));
-            show('captions', cues.length > 0);
+            show('captions', message.inside || cues.length > 0);
         }
         tick();
     };
@@ -420,6 +420,17 @@
     };
 
     let words = '';
+    // The full screen of an iPhone shows only the video, nothing that lies over it. So there its own captions show them.
+    let track = null;
+    const drawNative = () => {
+        const full = video.webkitDisplayingFullscreen === true;
+        if (!full && track === null) return;
+        track ??= video.addTextTrack('captions', 'Captions');
+        track.mode = full ? 'showing' : 'hidden';
+        [...track.cues || []].forEach((cue) => track.removeCue(cue));
+        if (full && words !== '') track.addCue(new VTTCue(Math.max(0, video.currentTime - 0.1), video.currentTime + 60, words));
+    };
+    ['webkitbeginfullscreen', 'webkitendfullscreen'].forEach((name) => video.addEventListener(name, drawNative));
     const drawTime = () => {
         if (!state) return;
         const at = Math.max(0, here());
@@ -429,7 +440,7 @@
             byId('done').style.transform = `scaleX(${all ? at / all : 0})`;
         }
         const text = wantCaptions ? cues.filter(({ start, end }) => start <= at && end > at).map((cue) => cue.text).join('\n').trim() : '';
-        if (text !== words) byId('words').textContent = words = text;
+        if (text !== words) { byId('words').textContent = words = text; drawNative(); }
         show('words', text !== '');
     };
 

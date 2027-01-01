@@ -1,3 +1,4 @@
+import { getFeel, isFeel, type Feel } from './feel';
 import { GENRES, genreLabel, getGenre } from './genres';
 import { countryName, LANGUAGES, languageName } from './places';
 import { normalize } from './text';
@@ -26,6 +27,8 @@ export type Filters = {
     studio: Named | null,
     // Words for what it is about, like "mars" or "heist".
     about: string[],
+    // How it should make them feel.
+    feels: Feel[],
     like: (Named & { kind: Kind, imdb?: string | null }) | null,
     seen: Seen,
     sort: Sort,
@@ -48,6 +51,7 @@ export const NO_FILTERS: Filters = {
     people: [],
     studio: null,
     about: [],
+    feels: [],
     like: null,
     seen: 'any',
     sort: 'popular',
@@ -109,7 +113,7 @@ export const yearRuns = ({ from, to, decades }: Years): Years[] => {
     return runs;
 };
 
-const isInYears = (year: number | null, { from, to, decades }: Years) => (
+export const isInYears = (year: number | null, { from, to, decades }: Years) => (
     year !== null && year >= (from ?? 0) && year <= (to ?? 9999) && (decades.length === 0 || decades.includes(Math.floor(year / 10) * 10))
 );
 
@@ -134,6 +138,7 @@ export const toSearchParams = (filters: Filters): URLSearchParams => {
     filters.people.forEach((person) => params.append('person', writeNamed(person)));
     if (filters.studio) set('studio', writeNamed(filters.studio));
     filters.about.forEach((word) => params.append('about', word));
+    set('feel', filters.feels.join(','));
     if (filters.like) set('like', `${filters.like.kind}:${filters.like.imdb ?? ''}:${writeNamed(filters.like)}`);
     if (filters.seen !== 'any') set('seen', filters.seen);
     if (filters.sort !== 'popular') set('sort', filters.sort);
@@ -162,6 +167,7 @@ export const fromSearchParams = (params: URLSearchParams): Filters => {
         people: named('person'),
         studio: named('studio')[0] ?? null,
         about: params.getAll('about').map((word) => word.trim()).filter((word) => word.length > 0).slice(0, 8),
+        feels: [...new Set((params.get('feel') ?? '').split(',').filter(isFeel))],
         like: likeTitle && likeParts ? { ...likeTitle, kind: likeParts[1] as Kind, imdb: likeParts[2] ?? null } : null,
         seen: seen === 'yes' || seen === 'no' ? seen : 'any',
         sort: SORTS.find(({ id }) => id === sort)?.id ?? 'popular',
@@ -202,6 +208,7 @@ export const toChips = (filters: Filters): FilterChip[] => {
     const drop = <T>(list: T[], item: T) => list.filter((other) => other !== item);
     if (filters.kind !== 'all') add('kind', filters.kind === 'movie' ? 'Movies' : 'Series', { kind: 'all' });
     if (filters.like) add('like', `Like ${filters.like.name}`, { like: null });
+    filters.feels.forEach((id) => add(`feel-${id}`, getFeel(id)!.label, { feels: drop(filters.feels, id) }));
     filters.genres.forEach((id) => add(`genre-${id}`, genreLabel(id), { genres: drop(filters.genres, id) }));
     filters.notGenres.forEach((id) => add(`not-${id}`, `No ${genreLabel(id).toLowerCase()}`, { notGenres: drop(filters.notGenres, id) }));
     filters.about.forEach((word) => add(`about-${word}`, `About ${word}`, { about: drop(filters.about, word) }));
@@ -221,7 +228,7 @@ export const toChips = (filters: Filters): FilterChip[] => {
 // Whether anything is chosen at all. The order alone chooses nothing.
 export const isNarrowed = (filters: Filters) => toSearchParams({ ...filters, sort: 'popular' }).size > 0;
 
-const joined = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+const joined = <T extends string>(a: T[], b: T[]) => [...new Set([...a, ...b])];
 const joinedNames = (a: Named[], b: Named[]) => [...a, ...b.filter(({ name }) => !a.some((other) => normalize(other.name) === normalize(name)))];
 
 // What a text says and what was clicked, as one. Where both say something else, the click counts.
@@ -239,6 +246,7 @@ export const combine = (said: Filters, chosen: Filters): Filters => ({
     people: joinedNames(said.people, chosen.people),
     studio: chosen.studio ?? said.studio,
     about: joined(said.about, chosen.about),
+    feels: joined(said.feels, chosen.feels),
     like: chosen.like ?? said.like,
     seen: chosen.seen !== 'any' ? chosen.seen : said.seen,
     sort: chosen.sort !== 'popular' ? chosen.sort : said.sort,

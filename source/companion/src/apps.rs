@@ -71,7 +71,8 @@ fn windows() -> Vec<Window> {
         let main = !helper && (marked || IsWindowVisible(window).as_bool() || GetWindowLongW(window, GWL_STYLE) as u32 & WS_THICKFRAME.0 != 0);
         if main && GetWindow(window, GW_OWNER).is_err() && program(process).is_some_and(|name| name.eq_ignore_ascii_case(PLAYER)) {
             // The mark is gone when the companion was started again. Then the page it was started with tells.
-            let ours = marked || started_with(process).is_some_and(|line| line.contains(&page()));
+            // A test copy only goes by the page, so it never takes the real one for its own.
+            let ours = marked && !cfg!(debug_assertions) || started_with(process).is_some_and(|line| line.contains(&page()));
             (*(list.0 as *mut Vec<Window>)).push(Window { handle: window, process, ours });
         }
         TRUE
@@ -154,12 +155,18 @@ fn player() -> Option<PathBuf> {
 /// Somebody may be watching: the window is there, also minimized.
 pub fn is_open() -> bool { windows().iter().any(|window| window.ours && unsafe { IsWindowVisible(window.handle) }.as_bool()) }
 
+/// The window of Movies and its program.
+pub fn window() -> Option<(HWND, u32)> {
+    windows().iter().find(|window| window.ours && unsafe { IsWindowVisible(window.handle) }.as_bool()).map(|window| (window.handle, window.process))
+}
+
 /// Opens Movies, or brings it to the front when it is open already.
 fn open_movies() -> Result<(), String> {
     let open = windows();
     if let Some(window) = open.iter().find(|window| window.ours) {
         if unsafe { IsWindowVisible(window.handle) }.as_bool() {
             let _ = dress(window.handle);
+            crate::mini::back(false);
             show(window.handle);
             return Ok(());
         }
@@ -193,7 +200,7 @@ fn start() -> Result<(), String> {
         if let Some(window) = windows().iter().find(|window| window.process == process) {
             // Before it is shown for the first time, so nobody sees another name or icon.
             if !dressed { dress(window.handle).map_err(|error| format!("The window did not take our icon: {error}"))?; dressed = true; }
-            if unsafe { IsWindowVisible(window.handle) }.as_bool() { let _ = dress(window.handle); show(window.handle); return Ok(()); }
+            if unsafe { IsWindowVisible(window.handle) }.as_bool() { let _ = dress(window.handle); crate::mini::new_window(window.handle); show(window.handle); return Ok(()); }
         }
         if let Ok(Some(status)) = child.try_wait() { return Err(format!("The player closed again right away ({status}).")); }
         std::thread::sleep(Duration::from_millis(15));

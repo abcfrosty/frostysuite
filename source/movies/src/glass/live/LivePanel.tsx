@@ -66,7 +66,7 @@ const Address = ({ door, children }: { door: LiveDoor, children: React.ReactNode
 // Opened by its tile in the player's menu, and that press already means: show it.
 const LivePanel = () => {
     const running = useCompanion();
-    const { door, ready, quality, viewers, way, problem, notice } = useLive();
+    const { door, ready, quality, viewers, way, pictures, problem, notice } = useLive();
     const [working, setWorking] = useState(false);
     const [error, setError] = useState('');
     const began = useRef(false);
@@ -107,7 +107,7 @@ const LivePanel = () => {
                         <div className={styles['switch']} role={'group'} aria-label={'Picture'}>
                             {QUALITIES.map(({ id, name, text }) => <Button key={id} className={classNames(styles['part'], { [styles['on']]: quality === id })} title={text} onClick={() => ask(() => setQuality(id))}>{name}</Button>)}
                         </div>
-                        <div className={styles['hint']} role={'status'}>{viewers === 0 ? 'Scan it, or open the address in any browser. If Windows asks, press Allow.' : way === 'processor' ? 'Your PC has to work hard for this one.' : ''}</div>
+                        <div className={styles['hint']} role={'status'}>{viewers === 0 ? 'Scan it, or open the address in any browser. If Windows asks, press Allow.' : pictures ? 'These captions are pictures, so they only show here. Pick another one under Captions.' : way === 'processor' ? 'Your PC has to work hard for this one.' : ''}</div>
                     </React.Fragment>
             }
         </div>

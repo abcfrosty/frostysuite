@@ -1,5 +1,7 @@
 ## 1.0.0
 - The first version: search in your own words, "Pick for me", "Surprise me", and sources sorted with the best one first
+- Say how you want to feel, and films that do it come up, each with a few words on why
+- A mini player while you browse, which can also stay on top of a game
 - A calm player bar in any size with nothing over the picture, a speed menu, a caption editor and clips
 - Night mode for your other screens, and a sleep timer that can turn the PC off
 - Help for new people: gets Stremio, connects TorBox and adds Comet

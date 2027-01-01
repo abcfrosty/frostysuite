@@ -9,7 +9,11 @@
 //!
 //! The login: this connection is plain http, because no browser trusts a certificate for an address at home. So the
 //! Stremio key never goes over it in the open. Movies on the PC locks it with a secret that is only in the QR picture,
-//! which travels through the camera and not through the network. What passes here is the locked text, once.
+//! which travels through the camera and not through the network. What passes here, and is kept here, is the locked
+//! text. The secret stays on the phone.
+//!
+//! Saved on the home screen: an iPhone gives such an icon cookies and storage of its own, empty at first. So the icon
+//! carries the word and the secret behind the # of its address, which is never sent, and its page lets itself in again.
 //!
 //! Stremio's own server refuses pages from other devices, and that stays so. The phone never reaches it: only this
 //! program asks it, for the three things below and for the film, and only for a phone that was let in.
@@ -53,7 +57,7 @@ const WISH_TIME: Duration = Duration::from_secs(60);
 const NOW_TIME: Duration = Duration::from_secs(15);
 
 #[derive(Serialize, Deserialize, Clone)]
-struct Known { id: u64, name: String, word: String }
+struct Known { id: u64, name: String, word: String, #[serde(default)] login: Option<String> }
 
 #[derive(Serialize, Deserialize, Default)]
 struct Saved { #[serde(default)] on: bool, #[serde(default)] phones: Vec<Known> }
@@ -251,6 +255,7 @@ fn page(kind: &'static str, text: &'static str) -> Response { ([(header::CONTENT
 fn network_routes(phone: Shared, address: SocketAddr) -> Router {
     let known = Router::new()
         .route("/", get(app))
+        .route("/login", get(login).delete(forget_login))
         .route("/here", get(here))
         .route("/pc/now", get(pc_now))
         .route("/pc/play", post(pc_play))
@@ -271,6 +276,7 @@ fn network_routes(phone: Shared, address: SocketAddr) -> Router {
         .layer(middleware::from_fn_with_state(phone.clone(), let_in));
     Router::new()
         .route("/pair", post(pair))
+        .route("/back", post(back))
         .route("/pair.js", get(|| async { page("text/javascript; charset=utf-8", include_str!("phone/pair.js")) }))
         .route("/pair.css", get(|| async { page("text/css; charset=utf-8", include_str!("link/page.css")) }))
         .merge(known)
@@ -315,7 +321,7 @@ async fn let_in(State(phone): State<Shared>, request: Request, next: Next) -> Re
 #[serde(deny_unknown_fields)]
 struct Pair { code: String, #[serde(default)] name: String }
 
-async fn pair(State(phone): State<Shared>, Extension(from): Extension<SocketAddr>, Json(Pair { code, name }): Json<Pair>) -> Response {
+async fn pair(State(phone): State<Shared>, Extension(from): Extension<SocketAddr>, headers: HeaderMap, Json(Pair { code, name }): Json<Pair>) -> Response {
     let no = |why: &str| (StatusCode::FORBIDDEN, why.to_string()).into_response();
     let mut inner = phone.lock();
     let inner = &mut *inner;
@@ -328,14 +334,49 @@ async fn pair(State(phone): State<Shared>, Extension(from): Extension<SocketAddr
         // Somebody is guessing. Who was let in before stays in.
         Answer::CloseAll => { inner.offer = None; return no("old"); }
     }
-    let Ok(word) = random_word() else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
+    let Ok(mut fresh) = random_word() else { return StatusCode::INTERNAL_SERVER_ERROR.into_response() };
     let login = inner.offer.take().and_then(|offer| offer.login);
     let phones = &mut inner.saved.phones;
-    if phones.len() >= MAX_PHONES { phones.remove(0); }
-    let name = clean(&name, 40);
-    phones.push(Known { id: phones.iter().map(|known| known.id).max().unwrap_or(0) + 1, name: if name.is_empty() { "Phone".into() } else { name }, word: word.clone() });
+    // A phone that scans again stays the same phone, so its icon on the home screen goes on working.
+    if let Some(known) = word(&headers).and_then(|word| phones.iter_mut().find(|known| same(word, &known.word))) {
+        known.login = login.clone();
+        fresh = known.word.clone();
+    } else {
+        if phones.len() >= MAX_PHONES { phones.remove(0); }
+        let name = clean(&name, 40);
+        phones.push(Known { id: phones.iter().map(|known| known.id).max().unwrap_or(0) + 1, name: if name.is_empty() { "Phone".into() } else { name }, word: fresh.clone(), login: login.clone() });
+    }
     phone.save(&inner.saved);
-    ([(header::SET_COOKIE, format!("{COOKIE}={word}; Path=/; Max-Age=34560000; HttpOnly; SameSite=Strict"))], Json(json!({ "login": login }))).into_response()
+    welcome(&fresh, login)
+}
+
+fn welcome(word: &str, login: Option<String>) -> Response {
+    ([(header::SET_COOKIE, format!("{COOKIE}={word}; Path=/; Max-Age=34560000; HttpOnly; SameSite=Strict"))], Json(json!({ "login": login, "word": word }))).into_response()
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Back { word: String }
+
+/// A phone that was let in before and lost its cookie, like the icon on the home screen of an iPhone.
+async fn back(State(phone): State<Shared>, Json(Back { word }): Json<Back>) -> Response {
+    let login = phone.lock().saved.phones.iter().find(|known| same(&word, &known.word)).map(|known| known.login.clone());
+    match login { Some(login) => welcome(&word, login), None => (StatusCode::FORBIDDEN, "gone").into_response() }
+}
+
+/// The locked login, for a phone that is let in but not logged in any more.
+async fn login(State(phone): State<Shared>, headers: HeaderMap) -> Json<Value> {
+    let login = word(&headers).and_then(|word| phone.lock().saved.phones.iter().find(|known| same(word, &known.word)).and_then(|known| known.login.clone()));
+    Json(json!({ "login": login }))
+}
+
+/// Logged out on the phone: then it stays that way.
+async fn forget_login(State(phone): State<Shared>, headers: HeaderMap) -> StatusCode {
+    let mut inner = phone.lock();
+    let Some(known) = word(&headers).and_then(|word| inner.saved.phones.iter_mut().find(|known| same(word, &known.word))) else { return StatusCode::NOT_FOUND };
+    known.login = None;
+    phone.save(&inner.saved);
+    StatusCode::NO_CONTENT
 }
 
 async fn files(request: Request) -> Response { if matches!(*request.method(), Method::GET | Method::HEAD) { apps::files(request).await } else { StatusCode::NOT_FOUND.into_response() } }
@@ -343,8 +384,17 @@ async fn files(request: Request) -> Response { if matches!(*request.method(), Me
 /// The app itself. It has to know that it runs on a phone before its first line.
 async fn app() -> Response {
     let Ok(text) = tokio::fs::read_to_string(apps::app_folder().join("index.html")).await else { return StatusCode::NOT_FOUND.into_response() };
+    // With a manifest the icon on the home screen would open its address instead of the page's own, see pair.js.
     let text = text.replacen("<head>", "<head><script>window.glassPhone=true</script>", 1);
+    let text = without_manifest(text);
     ([(header::CONTENT_TYPE, "text/html; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], text).into_response()
+}
+
+fn without_manifest(mut text: String) -> String {
+    if let Some(start) = text.find("<link rel=\"manifest\"") {
+        if let Some(length) = text[start..].find('>') { text.replace_range(start..=start + length, ""); }
+    }
+    text
 }
 
 fn playing(phone: &Phone) -> Option<(Now, f64)> {
@@ -591,6 +641,11 @@ mod tests {
     }
 
     #[test]
+    fn the_icon_keeps_its_own_address() {
+        for link in [r#"<link rel="manifest" href="manifest.json"/>"#, r#"<link rel="manifest" href="manifest.json">"#, ""] { assert_eq!(without_manifest(format!("<head>{link}<title>")), "<head><title>"); }
+    }
+
+    #[test]
     fn captions_become_readable() {
         assert_eq!(to_vtt(b"\xef\xbb\xbf1\r\n00:00:01,500 --> 00:00:02,000\r\nHi, you\r\n"), "WEBVTT\n\n1\n00:00:01.500 --> 00:00:02.000\nHi, you\n");
         assert!(to_vtt(b"caf\xe9").contains("caf\u{e9}"));
@@ -603,16 +658,33 @@ mod tests {
         let code = Code::new().unwrap();
         phone.lock().offer = Some(Offer { code: code.clone(), secret: "s".into(), login: Some("locked".into()), at: Instant::now() });
         let from = Extension(SocketAddr::from(([127, 0, 0, 9], 1)));
-        let ask = |code: String| pair(State(phone.clone()), from, Json(Pair { code, name: "My phone".into() }));
+        let asks = |code: String, headers: HeaderMap| pair(State(phone.clone()), from, headers, Json(Pair { code, name: "My phone".into() }));
+        let ask = |code: String| asks(code, HeaderMap::new());
         assert_eq!(ask("0000-0000-0000".into()).await.status(), 403);
         let answer = ask(code.text()).await;
         assert_eq!(answer.status(), 200);
         let cookie = answer.headers()["set-cookie"].to_str().unwrap().to_string();
         assert!(cookie.contains("HttpOnly; SameSite=Strict"));
-        assert_eq!(&to_bytes(answer.into_body(), 1000).await.unwrap()[..], br#"{"login":"locked"}"#);
         assert_eq!(ask(code.text()).await.status(), 403, "a second phone needs its own code");
         let word = cookie.split(['=', ';']).nth(1).unwrap();
         assert_eq!(phone.lock().saved.phones[0].word, word);
         assert_eq!(word.len(), 64);
+        assert_eq!(serde_json::from_slice::<Value>(&to_bytes(answer.into_body(), 1000).await.unwrap()).unwrap(), json!({ "login": "locked", "word": word }));
+
+        // The icon on the home screen knows only the word.
+        let again = back(State(phone.clone()), Json(Back { word: word.into() })).await;
+        assert_eq!(again.headers()["set-cookie"].to_str().unwrap(), cookie);
+        assert_eq!(back(State(phone.clone()), Json(Back { word: "0".repeat(64) })).await.status(), 403);
+        let known = HeaderMap::from_iter([(header::COOKIE, format!("movies={word}").parse().unwrap())]);
+        assert_eq!(login(State(phone.clone()), known.clone()).await.0, json!({ "login": "locked" }));
+
+        // Scanned again it is still the same phone, with the newest login.
+        let code = Code::new().unwrap();
+        phone.lock().offer = Some(Offer { code: code.clone(), secret: "t".into(), login: Some("newer".into()), at: Instant::now() });
+        assert_eq!(asks(code.text(), known.clone()).await.headers()["set-cookie"].to_str().unwrap(), cookie);
+        assert_eq!(phone.lock().saved.phones.len(), 1);
+        assert_eq!(login(State(phone.clone()), known.clone()).await.0, json!({ "login": "newer" }));
+        assert_eq!(forget_login(State(phone.clone()), known.clone()).await, 204);
+        assert_eq!(login(State(phone.clone()), known).await.0, json!({ "login": null }));
     }
 }

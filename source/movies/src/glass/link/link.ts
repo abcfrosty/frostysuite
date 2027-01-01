@@ -350,7 +350,13 @@ const host = () => {
 
 type Doors = { phone: Door, together: Door, can?: string[], anywhere?: boolean };
 
-const setDoors = ({ phone, together, can, anywhere }: Doors) => {
+// Older copies of the companion answer with an empty door for friends when only the remote is on.
+const real = (door: Door | undefined): Door => Array.isArray(door?.links) && door.links.length > 0 ? door : null;
+
+const setDoors = (doors: Doors) => {
+    const { can, anywhere } = doors;
+    const phone = real(doors.phone);
+    const together = real(doors.together);
     // Ended, or a new link: what was said belongs to the ones before.
     if (state.joined === null && together?.code !== state.together?.code) endParty();
     if (phone === null && together === null) {

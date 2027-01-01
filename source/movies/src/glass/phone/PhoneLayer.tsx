@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import usePlayerSession, { getPlayerSession } from 'stremio/glass/player/session';
+import { getPlayerPath } from 'stremio/glass/mini/store';
 import styles from './PhoneLayer.less';
 
 type OnPc = { title: string, timeMs: number, paused: boolean } | null;
@@ -61,7 +62,7 @@ const PhoneLayer = () => {
     const toPc = useCallback(() => go(async () => {
         const controls = getPlayerSession()?.controls;
         controls?.setPaused(true);
-        await ask('/pc/play', { route: location.hash.slice(1), timeMs: controls?.getTimeMs() || 0 });
+        await ask('/pc/play', { route: getPlayerPath() ?? location.hash.slice(1), timeMs: controls?.getTimeMs() || 0 });
     }), [go]);
 
     if (playing) {

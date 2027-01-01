@@ -161,6 +161,40 @@ html:not(.active-slider-within) {
     }
 }
 
+// A small picture beside another screen. SmallPlayer measures and moves it.
+.player-container.mini {
+    --gap: 1.25rem;
+    position: absolute;
+    width: ~"min(24rem, 100% - 2 * var(--gap), var(--dynamic-viewport-height) * 0.45 * var(--film-ratio, 1.78))";
+    height: auto;
+    aspect-ratio: var(--film-ratio, 1.78);
+    border-radius: 16px;
+    overflow: hidden;
+    // Only around the picture.
+    box-shadow: 0 0.75rem 2.5rem rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+
+    &[data-corner~='top'] { top: calc(5.25rem + var(--safe-area-inset-top)); }
+    &[data-corner~='bottom'] { bottom: calc(var(--gap) + var(--bottom-overlay-size) + var(--safe-area-inset-bottom)); }
+    &[data-corner~='left'] { left: calc(var(--gap) + var(--safe-area-inset-left)); }
+    &[data-corner~='right'] { right: calc(var(--gap) + var(--safe-area-inset-right)); }
+
+    // Captions are sized for the whole window.
+    .video-layer > div > div {
+        zoom: var(--captions-zoom, 1);
+    }
+
+    @media only screen and (max-width: @minimum) {
+        --gap: 0.75rem;
+        width: ~"min(13rem, var(--dynamic-viewport-height) * 0.3 * var(--film-ratio, 1.78))";
+    }
+}
+
+// The film is in a window of its own.
+.player-container.away {
+    display: none;
+}
+
 .subtitles-sheet {
     &.sheet-open .sheet-backdrop {
         opacity: 0;

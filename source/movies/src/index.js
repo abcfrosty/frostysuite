@@ -24,6 +24,7 @@ const { CoreProvider } = require('./core');
 const { FileDropProvider, PlatformProvider } = require('./common');
 const { WindowFocusedProvider } = require('./common/useRouteFocused');
 const { name: os } = require('./common/Platform/device');
+const { default: Broken } = require('./glass/Broken');
 const { default: resumeNight } = require('./glass/night/resume');
 const { default: startDragScroll } = require('./glass/dragScroll');
 const { default: onPhone } = require('./glass/phone/here');
@@ -82,7 +83,7 @@ root.render(
                     <HashRouter>
                         <WindowFocusedProvider>
                             <WebUpdateScreen />
-                            <App />
+                            <Broken><App /></Broken>
                         </WindowFocusedProvider>
                     </HashRouter>
                 </FileDropProvider>

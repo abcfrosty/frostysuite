@@ -252,7 +252,8 @@ fn links(open: &Open, code: &Option<Code>) -> Value {
 /// The same for friends, with the address on the internet when there is one.
 fn friend_links(open: &Open) -> Value {
     let mut door = links(open, &open.friend);
-    if let (Some(anywhere), Some(code), Some(list)) = (&open.anywhere, &open.friend, door["links"].as_array_mut()) {
+    // Only looks with get_mut: writing door["links"] would put an empty list into a door that is not there.
+    if let (Some(anywhere), Some(code), Some(list)) = (&open.anywhere, &open.friend, door.get_mut("links").and_then(Value::as_array_mut)) {
         let url = format!("https://{}/#{}", anywhere.tunnel.host, code.text());
         list.push(json!({ "kind": "anywhere", "address": anywhere.tunnel.host, "qr": qr(&url), "url": url }));
     }

@@ -8,6 +8,16 @@ export const useRouteActive = () => {
     return React.useContext(RouteFocusedContext);
 };
 
+// The small picture of a film goes on beside the active screen and still needs to hear of everything.
+const RouteLiveContext = React.createContext(false);
+
+export const useRouteLive = () => {
+    const live = React.useContext(RouteLiveContext);
+    return useRouteActive() || live;
+};
+
+export const RouteLiveProvider = RouteLiveContext.Provider;
+
 const WindowFocusedContext = React.createContext(true);
 
 export const WindowFocusedProvider = ({ children }: React.PropsWithChildren) => {

@@ -6,7 +6,7 @@ const { deepEqual } = require('fast-equals');
 const intersection = require('lodash.intersection');
 const { useCore } = require('stremio/core');
 const { useCoreSuspender } = require('stremio/common/CoreSuspender');
-const { useRouteActive } = require('stremio/common/useRouteFocused');
+const { useRouteLive } = require('stremio/common/useRouteFocused');
 
 const isPlainObject = (value) => {
     return value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;
@@ -63,7 +63,7 @@ const share = (prev, next) => {
 
 const useModelState = ({ action, ...args }) => {
     const core = useCore();
-    const routeActive = useRouteActive();
+    const routeLive = useRouteLive();
     const [model, timeout, map, deps] = React.useMemo(() => {
         return [args.model, args.timeout, args.map, args.deps];
     }, []);
@@ -108,7 +108,7 @@ const useModelState = ({ action, ...args }) => {
             }
         };
         const onNewStateThrottled = throttle(onNewState, timeout);
-        if (routeActive) {
+        if (routeLive) {
             core.on('state', onNewStateThrottled);
             onNewState([model]);
         }
@@ -117,7 +117,7 @@ const useModelState = ({ action, ...args }) => {
             onNewStateThrottled.cancel();
             core.off('state', onNewStateThrottled);
         };
-    }, [routeActive]);
+    }, [routeLive]);
     return state;
 };
 

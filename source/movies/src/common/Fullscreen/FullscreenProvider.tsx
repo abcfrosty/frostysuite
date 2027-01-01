@@ -7,6 +7,7 @@ import useShortcut from '../Shortcuts/useShortcut';
 import useSettings from '../useSettings';
 import FullscreenContext, { type FullscreenContextValue } from './FullscreenContext';
 import { usePlatform } from '../Platform';
+import { isPinned, unpin } from 'stremio/glass/mini/filmWindow';
 
 type Props = {
     children: React.ReactNode,
@@ -36,7 +37,10 @@ const FullscreenProvider = ({ children }: Props) => {
     const supported = shell.active || document.fullscreenEnabled === true || (hasVideoElement && hasWebkitFullscreen);
 
     const requestFullscreen = useCallback(async () => {
-        if (shell.active) {
+        if (isPinned()) {
+            // The window gets its own size back first, full screen or not.
+            unpin();
+        } else if (shell.active) {
             shell.send('win-set-visibility', { fullscreen: true });
         } else if (document.fullscreenEnabled) {
             try {
@@ -50,7 +54,9 @@ const FullscreenProvider = ({ children }: Props) => {
     }, [shell]);
 
     const exitFullscreen = useCallback(() => {
-        if (shell.active) {
+        if (isPinned()) {
+            unpin();
+        } else if (shell.active) {
             shell.send('win-set-visibility', { fullscreen: false });
         } else if (document.fullscreenElement === document.documentElement) {
             document.exitFullscreen();

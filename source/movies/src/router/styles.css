@@ -26,8 +26,22 @@
     }
 }
 
-.routes-container .route-container:not(:last-child) {
+.routes-container .screens {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+}
+
+.routes-container .screens.under,
+.routes-container .screens .route-container:not(:last-child) {
     display: none;
+}
+
+/* The film goes on in a corner: only its small picture is there for the mouse. */
+.routes-container .mini .route-container,
+.routes-container .mini .route-content {
+    background: none;
+    pointer-events: none;
 }
 
 .routes-container .route-container .route-content {

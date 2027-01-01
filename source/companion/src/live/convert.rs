@@ -108,8 +108,8 @@ fn picture(command: &mut Command, ffmpeg: &Ffmpeg, probe: &Probe, way: Way, qual
 
 /// Starts it. The mp4 comes out of its standard output, in pieces that each begin with a whole picture and
 /// carry the time they have in the film. When nobody reads on, ffmpeg waits by itself and costs nothing.
-pub fn start(ffmpeg: &Ffmpeg, url: &str, probe: &Probe, sound: usize, from: f64, way: Way, quality: Quality, grid: Option<&str>) -> std::io::Result<Child> {
-    let mut before = vec!["-copyts", "-start_at_zero", "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-filter_threads", "2"];
+pub fn start(ffmpeg: &Ffmpeg, url: &str, probe: &Probe, sound: usize, from: f64, way: Way, quality: Quality, grid: Option<&str>, words: Option<usize>) -> std::io::Result<Child> {
+    let mut before = vec!["-loglevel", if words.is_some() { "quiet" } else { "error" }, "-copyts", "-start_at_zero", "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5", "-filter_threads", "2"];
     match way {
         // Copying begins at the whole picture before the moment, and so should the sound.
         Way::Copy => before.push("-noaccurate_seek"),
@@ -124,5 +124,9 @@ pub fn start(ffmpeg: &Ffmpeg, url: &str, probe: &Probe, sound: usize, from: f64,
     command.args(["-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", quality.limits().2])
         .args(["-avoid_negative_ts", "disabled", "-max_muxing_queue_size", "4096", "-video_track_timescale", "90000"])
         .args(["-movflags", "frag_keyframe+delay_moov+default_base_moof+frag_discont+negative_cts_offsets", "-f", "mp4", "pipe:1"]);
+    if let Some(words) = words {
+        // The captions of this stretch come out beside the picture, so the film is read only once.
+        command.args(["-map", &format!("0:s:{words}"), "-c:s", "webvtt", "-avoid_negative_ts", "disabled", "-flush_packets", "1", "-f", "webvtt", "pipe:2"]).stderr(std::process::Stdio::piped());
+    }
     command.spawn()
 }

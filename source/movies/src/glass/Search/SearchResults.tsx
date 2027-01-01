@@ -37,7 +37,7 @@ type Props = {
 };
 
 const MAX_RECENT = 6;
-const EXAMPLES = ['90s thriller with Brad Pitt', 'short comedies from 2010', 'movies like Arrival', 'that movie where he\'s stuck on Mars'];
+const EXAMPLES = ['something so sad I think about it for days', '90s thriller with Brad Pitt', 'short comedies from 2010', 'movies like Arrival', 'that movie where he\'s stuck on Mars'];
 const STEPS: Record<string, [number, number]> = {
     ArrowUp: [-1, 0],
     ArrowDown: [1, 0],

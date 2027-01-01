@@ -1,0 +1,105 @@
+@import (reference) '~stremio/glass/glass.less';
+
+// Nothing in here may lie over the film but the signs themselves.
+.small-player {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    color: #ffffff;
+    cursor: pointer;
+    touch-action: none;
+    overflow: visible;
+
+    &.pinned {
+        cursor: default;
+    }
+
+    .button, .line {
+        .glass-sign-edge();
+        transition: opacity 0.15s ease;
+    }
+
+    &.hidden .button, &.hidden .line {
+        opacity: 0;
+    }
+
+    &.hidden.pinned {
+        cursor: none;
+    }
+
+    .button {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 50%;
+        cursor: pointer;
+        overflow: visible;
+
+        &:hover {
+            background-color: @glass-hover;
+        }
+    }
+
+    .sign {
+        width: 1.35rem;
+        height: 1.35rem;
+    }
+
+    .corner {
+        top: 0.4rem;
+        right: 0.4rem;
+    }
+
+    .play {
+        inset: 0;
+        width: 3.25rem;
+        height: 3.25rem;
+        margin: auto;
+
+        .sign {
+            width: 2.1rem;
+            height: 2.1rem;
+        }
+    }
+
+    .line {
+        position: absolute;
+        left: 0.9rem;
+        right: 0.9rem;
+        bottom: 0.7rem;
+        height: 3px;
+        border-radius: 3px;
+        background-color: rgba(255, 255, 255, 0.38);
+        pointer-events: none;
+
+        .done {
+            height: 100%;
+            background-color: var(--accent-background-color);
+            transform-origin: left;
+        }
+    }
+
+    .side {
+        position: absolute;
+        inset: 0;
+
+        &[data-x='-1'] { right: auto; width: 0.5rem; }
+        &[data-x='1'] { left: auto; width: 0.5rem; }
+        &[data-y='-1'] { bottom: auto; height: 0.5rem; }
+        &[data-y='1'] { top: auto; height: 0.5rem; }
+        &[data-x='0'] { cursor: ns-resize; }
+        &[data-y='0'] { cursor: ew-resize; }
+        &[data-x='-1'][data-y='-1'], &[data-x='1'][data-y='1'] { width: 0.9rem; height: 0.9rem; cursor: nwse-resize; }
+        &[data-x='-1'][data-y='1'], &[data-x='1'][data-y='-1'] { width: 0.9rem; height: 0.9rem; cursor: nesw-resize; }
+    }
+
+    // There is no mouse to bring them out.
+    @media (hover: none) {
+        &.hidden .button, &.hidden .line {
+            opacity: 1;
+        }
+    }
+}

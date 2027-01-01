@@ -6,6 +6,7 @@ import { useCore } from 'stremio/core';
 import { useLiveRef, useToast } from 'stremio/common';
 import useOnline from 'stremio/common/useOnline';
 import { watchTime } from 'stremio/glass/player/clock';
+import { playMini } from 'stremio/glass/mini/store';
 import type { Clock } from 'stremio/glass/player/clock';
 import diagnose from 'stremio/glass/player/rescue/diagnose';
 import type { Cause, TroubleKind } from 'stremio/glass/player/rescue/diagnose';
@@ -47,6 +48,8 @@ type Options = {
     downloaded: number | null,
     casting: boolean,
     unload: () => void,
+    // The film is only a small picture beside another screen, which has to stay open.
+    mini: boolean,
 };
 
 type Trouble = { cause: Cause, kind: TroubleKind | null, started: boolean };
@@ -62,7 +65,7 @@ const getKeys = (stream: Stream) => [
     stream.description ? `${stream.name}\n${stream.description}` : null,
 ].filter((key): key is string => key !== null);
 
-const useRescue = ({ player, clock, state, containerRef, videoKey, serverUrl, serverMissing, peers, downloaded, casting, unload }: Options) => {
+const useRescue = ({ player, clock, state, containerRef, videoKey, serverUrl, serverMissing, peers, downloaded, casting, unload, mini }: Options) => {
     const core = useCore();
     const navigate = useNavigate();
     const toast = useToast();
@@ -212,8 +215,10 @@ const useRescue = ({ player, clock, state, containerRef, videoKey, serverUrl, se
         moved.current = { label: next.label, short: text.short, started: loaded.current.start > 0 || trouble?.started === true };
         tried.current.moves++;
         clear();
-        navigate(toPath(next.stream.deepLinks.player), { replace: true });
-    }, [next, text, trouble?.started, clear, navigate]);
+        const path = toPath(next.stream.deepLinks.player);
+        if (mini) playMini(path);
+        else navigate(path, { replace: true });
+    }, [next, text, trouble?.started, clear, navigate, mini]);
 
     const canFind = path !== null && metaId !== null && stream !== null;
     const canMove = kind !== null && !NEVER_MOVE.includes(kind) && canFind && tried.current.moves < MAX_MOVES;

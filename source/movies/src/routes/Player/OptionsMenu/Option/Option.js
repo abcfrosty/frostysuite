@@ -5,6 +5,7 @@ const PropTypes = require('prop-types');
 const classnames = require('classnames');
 const { default: Icon } = require('@stremio/stremio-icons/react');
 const { Button } = require('stremio/components');
+const { default: GlassIcon } = require('stremio/glass/icons');
 const styles = require('./styles');
 
 // label is the word or two under the sign, title the whole sentence.
@@ -16,7 +17,7 @@ const Option = ({ icon, label, title, deviceId, disabled, onClick }) => {
     }, [onClick, deviceId]);
     return (
         <Button className={classnames(styles['option-container'], { 'disabled': disabled })} title={title ?? label} disabled={disabled} onClick={onButtonClick}>
-            <Icon className={styles['icon']} name={icon} />
+            {icon === 'pin' ? <GlassIcon className={styles['icon']} name={icon} /> : <Icon className={styles['icon']} name={icon} />}
             <div className={styles['label']}>{ label }</div>
         </Button>
     );

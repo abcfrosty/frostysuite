@@ -1,9 +1,11 @@
-import { likeWithoutKey, recommendations } from './ask';
+import { likeWithoutKey, recommendations, titleFromImdb } from './ask';
 import { getCatalog, getMeta, searchCinemeta } from './cinemeta';
-import { compareBy, isNarrowed, matches, matchesPeople, NO_FILTERS, weightedRating, yearRuns, type Filters, type Sort } from './filters';
+import { getFeel } from './feel';
+import { compareBy, isInYears, isNarrowed, matches, matchesPeople, NO_FILTERS, weightedRating, yearRuns, type Filters, type Sort } from './filters';
 import { getGenre } from './genres';
 import { hasTmdb } from './key';
 import { MovieDataError, type Params } from './request';
+import { SHELF, type Shelved } from './shelf';
 import { createSeenCheck, getWatched, loadSeen, loadSeenOf } from './seen';
 import { nameScore, normalize } from './text';
 import * as tmdb from './tmdb';
@@ -434,6 +436,194 @@ const topicsSource = (filters: Filters): Source => ofList(async () => {
         .map(({ title }) => title);
 });
 
+// ---- By how it should feel ----
+
+const SHELF_STEP = 24;
+// Nobody waits for the last of a shelf: whoever is late comes with the next ones.
+const SHELF_PATIENCE = 1200;
+const SHELF_LEAST = 7;
+const SHELF_ENOUGH = 10;
+const strength = (film: Shelved, filters: Filters) => filters.feels.reduce((sum, feel) => sum + (film.feels[feel] ?? 0), 0);
+const fitting = (film: Shelved, filters: Filters) => filters.feels.filter((feel) => film.feels[feel] !== undefined).length;
+
+// Those that do all of it, the strongest first. When hardly any do, those that do most of it come after them.
+const shelfFor = (filters: Filters): Shelved[] => {
+    const known = SHELF.filter((film) => kindsOf(filters).includes(film.kind) && isInYears(film.year, filters));
+    const all = known.filter((film) => fitting(film, filters) === filters.feels.length);
+    const most = all.length < SHELF_ENOUGH && filters.feels.length > 1 ? known.filter((film) => fitting(film, filters) === filters.feels.length - 1) : [];
+    const strongest = (films: Shelved[]) => films.sort((a, b) => strength(b, filters) - strength(a, filters));
+    return [...strongest(all), ...strongest(most)];
+};
+
+const needsMeta = ({ min, max, country, sort }: Filters) => min !== null || max !== null || country !== null || sort === 'longest' || sort === 'shortest';
+
+const fromShelf = async (films: Shelved[], filters: Filters): Promise<Title[]> => {
+    const titles = await Promise.all(films.map((film) => shelved(film, filters)));
+    return titles.filter(present);
+};
+
+const shelved = async ({ kind, imdb, note }: Shelved, filters: Filters): Promise<Title | null> => {
+    const [found, meta] = await Promise.all([
+        titleFromImdb(kind, imdb).catch(() => null),
+        needsMeta(filters) ? getMeta(kind, imdb).catch(() => null) : null,
+    ]);
+    if (!found) return null;
+    const title: Title = { ...found, imdb, note, runtime: found.runtime ?? meta?.runtime ?? null, countries: found.countries.length > 0 ? found.countries : meta?.countries ?? [] };
+    return matches(title, filters) && filters.about.every((topic) => mentions(`${title.name} . ${title.overview} . ${note}`, topic)) ? title : null;
+};
+
+type Coming = { job: Promise<void>, title: Title | null, there: boolean };
+
+const coming = (film: Shelved, filters: Filters): Coming => {
+    const entry: Coming = { job: Promise.resolve(), title: null, there: false };
+    entry.job = shelved(film, filters).catch(() => null).then((title) => {
+        entry.title = title;
+        entry.there = true;
+    });
+    return entry;
+};
+
+// Done when all are there, or after a while when there are enough to look at.
+const mostOf = (list: Coming[]) => new Promise<void>((resolve) => {
+    let late = false;
+    const check = () => {
+        if (list.every(({ there }) => there) || late && list.filter(({ title }) => title !== null).length >= SHELF_LEAST) {
+            clearTimeout(timer);
+            resolve();
+        }
+    };
+    const timer = setTimeout(() => {
+        late = true;
+        check();
+    }, SHELF_PATIENCE);
+    list.forEach(({ job }) => job.then(check));
+    check();
+});
+
+const FEEL_PAGES = [1, 2, 3];
+const FEEL_VOTES = 300;
+const FEEL_RATING = 6.7;
+
+const saying = (words: string[], { rating }: Title) => [words.join(', '), rating !== null ? `rated ${rating.toFixed(1)}` : null].filter(Boolean).join(', ');
+
+// Whatever TMDB says the same about. Only what many people voted for, and well.
+const byKeywords = async (filters: Filters): Promise<Title[]> => {
+    const hits = new Map<string, { title: Title, words: string[] }>();
+    await Promise.all(filters.feels.map(async (feel) => {
+        const entry = getFeel(feel)!;
+        const found = await Promise.all(entry.keywords.map((word) => tmdb.searchKeywords(word).then((list) => list.filter(({ name }) => normalize(name) === normalize(word))).catch(() => [])));
+        const ids = [...new Set(found.flat().map(({ id }) => id).filter(present))];
+        if (ids.length === 0) return;
+        await Promise.all(kindsOf(filters).flatMap((kind) => yearRuns(filters).map(async (years) => {
+            const params = await discoverParams(kind, { ...filters, ...years }, filters.about.length > 0 ? keywordIds(wordsFor(filters.about[0])) : null);
+            if (params === null) return;
+            const unwanted = entry.not.filter((id) => !filters.genres.includes(id)).map((id) => getGenre(id)?.[kind]).filter(present);
+            const wanted = filters.genres.length > 0 ? params.with_genres : entry.genres.map((id) => getGenre(id)?.[kind]).filter(present).join('|');
+            const pages = await Promise.all(FEEL_PAGES.map((page) => tmdb.discover(kind, {
+                ...params,
+                with_keywords: ids.join('|'),
+                with_genres: wanted,
+                without_genres: [params.without_genres, ...unwanted].filter(Boolean).join(','),
+                'vote_count.gte': FEEL_VOTES,
+                'vote_average.gte': Math.max(filters.rating ?? 0, FEEL_RATING),
+                sort_by: 'vote_average.desc',
+            }, page).catch((error) => page === 1 ? Promise.reject(error) : null)));
+            pages.filter(present).flatMap(({ items }) => items).forEach((title) => {
+                const hit = hits.get(title.key) ?? { title, words: [] };
+                hit.words.push(hit.words.length === 0 ? entry.word : entry.word.toLowerCase());
+                hits.set(title.key, hit);
+            });
+        })));
+    }));
+    return [...hits.values()]
+        .filter(({ title }) => filters.about.every((topic) => mentions(`${title.name} . ${title.overview}`, topic)) || filters.about.length === 1)
+        .sort((a, b) => b.words.length - a.words.length || compareBy.rating(a.title, b.title))
+        .map(({ title, words }) => ({ ...title, note: saying(words, title) }));
+};
+
+// Without a key only the genre says something, so nothing more is claimed than the rating.
+const byGenre = async (filters: Filters): Promise<Title[]> => {
+    const entries = filters.feels.map(getFeel).filter(present);
+    const genre = cinemetaGenre(filters) ?? getGenre(entries[0].genres[0])?.cinemeta;
+    const pools = await Promise.all(kindsOf(filters).map((kind) => poolOf(kind, genre)));
+    return pools.flat()
+        .filter((title) => isOut(title) && matches(title, filters) && (title.rating ?? 0) >= 7.5)
+        .filter((title) => entries.every((entry) => entry.genres.some((id) => title.genres.includes(id)) && !entry.not.some((id) => title.genres.includes(id) && !filters.genres.includes(id))))
+        .filter((title) => filters.about.every((topic) => mentions(`${title.name} . ${title.overview}`, topic)))
+        .sort(compareBy.rating)
+        .map((title) => ({ ...title, note: saying([], title).replace(/^r/, 'R') }));
+};
+
+const sameFilm = (title: Title) => `${normalize(title.name)} ${title.kind}`;
+
+const feelSource = (filters: Filters): Source => {
+    const films = filters.studio ? [] : shelfFor(filters);
+    const names = new Map(films.map((film) => [`${normalize(film.name)} ${film.kind}`, film.year]));
+    // Found a second time by another service, where it has another key.
+    const isShelved = (title: Title) => Math.abs((names.get(sameFilm(title)) ?? 0) - (title.year ?? -9)) <= 1;
+    const others = async () => (hasTmdb() && !needsPeople(filters) ? await byKeywords(filters) : await byGenre(filters)).filter((title) => !isShelved(title));
+    // Shelf and the rest only make one list when somebody wants another order than the one that fits best.
+    if (filters.sort !== 'popular' && filters.sort !== 'rating') {
+        return ofList(async () => [...await fromShelf(films, filters), ...await others()].sort(compareBy[filters.sort]));
+    }
+    let at = 0;
+    let found = 0;
+    let done = false;
+    let open: Coming[] = [];
+    return {
+        slow: true,
+        total: () => done ? found : null,
+        next: async () => {
+            if (done) return null;
+            let items: Title[];
+            if (at < films.length || open.length > 0) {
+                open.push(...films.slice(at, at + SHELF_STEP).map((film) => coming(film, filters)));
+                at += SHELF_STEP;
+                await mostOf(open);
+                items = open.map(({ title }) => title).filter(present);
+                open = open.filter(({ there }) => !there);
+            } else {
+                items = await others();
+                done = true;
+            }
+            found += items.length;
+            return items;
+        },
+    };
+};
+
+const needsPeople = ({ cast, directors, people }: Filters) => cast.length + directors.length + people.length > 0;
+
+// Films of somebody, or like another one: what is known to feel that way goes first, what never does is left out.
+const feelFirst = (source: Source, filters: Filters): Source => {
+    const shelf = new Map(SHELF.filter((film) => fitting(film, filters) > 0).map((film) => [`${normalize(film.name)} ${film.kind}`, film]));
+    const entries = filters.feels.map(getFeel).filter(present);
+    const filmOf = (title: Title) => {
+        const film = shelf.get(sameFilm(title));
+        return film && Math.abs(film.year - (title.year ?? 0)) <= 1 ? film : undefined;
+    };
+    const score = (title: Title) => {
+        const film = filmOf(title);
+        return film ? strength(film, filters) + 1 : entries.every(({ genres }) => genres.some((id) => title.genres.includes(id))) ? 1 : 0;
+    };
+    return {
+        ...source,
+        next: async () => {
+            const page = await source.next();
+            return page && page
+                .filter((title) => filmOf(title) || !entries.some(({ not }) => not.some((id) => title.genres.includes(id) && !filters.genres.includes(id))))
+                .map((title) => ({ title, score: score(title) }))
+                .sort((a, b) => b.score - a.score)
+                .map(({ title }) => ({ ...title, note: filmOf(title)?.note }));
+        },
+    };
+};
+
+const withFeel = async (filters: Filters, other: (filters: Filters) => Source | Promise<Source>): Promise<Source> => {
+    if (filters.feels.length === 0) return other(filters);
+    return filters.like || needsPeople(filters) ? feelFirst(await other(filters), filters) : feelSource(filters);
+};
+
 const withKey = async (filters: Filters): Promise<Source> => {
     if (filters.like) return likeSource(filters);
     if (filters.cast.length + filters.directors.length + filters.people.length > 0) return creditsSource(filters);
@@ -598,11 +788,11 @@ export const createStream = (filters: Filters): Stream => {
             isSeen = createSeenCheck();
         }
         if (filters.seen === 'yes') return historySource(filters);
-        if (!hasTmdb()) return withoutKey(filters);
+        if (!hasTmdb()) return withFeel(filters, withoutKey);
         try {
-            return await withKey(filters);
+            return await withFeel(filters, withKey);
         } catch (error) {
-            if (error instanceof MovieDataError && error.problem === 'key') return withoutKey(filters);
+            if (error instanceof MovieDataError && error.problem === 'key') return withFeel(filters, withoutKey);
             throw error;
         }
     };
@@ -618,7 +808,7 @@ export const createStream = (filters: Filters): Stream => {
             } catch (error) {
                 // The key was turned down: go on with what Cinemeta gives.
                 if (!(error instanceof MovieDataError && error.problem === 'key') || shown.size > 0) throw error;
-                source = withoutKey(filters);
+                source = await withFeel(filters, withoutKey);
                 page = await source.next();
             }
             if (page === null) {

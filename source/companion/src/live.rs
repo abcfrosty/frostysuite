@@ -74,6 +74,8 @@ struct Playing {
     url: Option<String>,
     #[serde(default)]
     audio: usize,
+    /// Which of the captions inside the film show. Others come as a list, see FromApp::Captions.
+    words: Option<usize>,
     #[serde(default)]
     title: String,
     subtitle: Option<String>,
@@ -124,6 +126,11 @@ struct Open {
     state: Arc<str>,
     pieces: Arc<str>,
     captions: Arc<str>,
+    /// Those from inside the film, only around the moment that is watched.
+    inside: Vec<(f64, f64, String)>,
+    inside_text: Arc<str>,
+    /// The chosen ones inside the film are pictures, not text.
+    pictures: bool,
     app_seen: Instant,
     played: Instant,
     tasks: Vec<JoinHandle<()>>,
@@ -131,6 +138,11 @@ struct Open {
 
 impl Open {
     fn quality(&self) -> Quality { self.smaller.map_or(self.quality, |(quality, _)| quality) }
+
+    fn shown_captions(&self) -> Arc<str> {
+        let inside = self.playing.as_ref().is_some_and(|playing| playing.words.is_some()) && !self.pictures;
+        if inside { self.inside_text.clone() } else { self.captions.clone() }
+    }
 
     /// Where the one furthest behind is.
     fn place(&self, playing: &Playing) -> f64 { (playing.place() - self.behind.values().copied().fold(0.0, f64::max)).max(0.0) }
@@ -155,6 +167,11 @@ struct Live { inner: Mutex<Inner>, tick: watch::Sender<u64>, connections: Arc<Se
 type Shared = Arc<Live>;
 
 fn nothing() -> Arc<str> { r#"{"t":"nothing"}"#.into() }
+
+/// How long captions inside the film are kept after they showed.
+const KEEP_CAPTIONS: f64 = 60_000.0;
+
+fn captions(cues: &[(f64, f64, String)]) -> Arc<str> { json!({ "t": "captions", "inside": true, "cues": cues }).to_string().into() }
 
 fn no_captions() -> Arc<str> { r#"{"t":"captions","cues":[]}"#.into() }
 
@@ -188,7 +205,7 @@ impl Live {
         let inner = self.lock();
         let open = inner.open.as_ref().filter(|open| !open.viewers.is_empty())?;
         let playing = open.playing.as_ref()?;
-        Some((Source { url: playing.url.clone().unwrap_or_default(), audio: playing.audio, quality: open.quality() }, open.place(playing)))
+        Some((Source { url: playing.url.clone().unwrap_or_default(), audio: playing.audio, words: playing.words, quality: open.quality() }, open.place(playing)))
     }
 
     fn jumps(&self) -> u64 { self.lock().jumps }
@@ -214,7 +231,11 @@ impl Live {
     }
 
     fn clear(&self, problem: Option<&'static str>) {
-        self.change_run(|open, _| (open.run, open.problem) = (None, problem));
+        self.change_run(|open, _| {
+            (open.run, open.problem) = (None, problem);
+            open.inside.clear();
+            open.inside_text = captions(&open.inside);
+        });
     }
 
     fn begin(&self, film: u64, mime: String, init: Bytes, way: &'static str) {
@@ -231,6 +252,25 @@ impl Live {
             let number = run.pieces.back().map_or(0, |piece| piece.number + 1);
             run.pieces.push_back(Piece { number, start, end, data });
         });
+    }
+
+    /// One of the captions inside the film. The same one comes again when the film is made from another moment.
+    fn say(&self, (start, end, text): (f64, f64, String)) {
+        let mut inner = self.lock();
+        let Some(open) = inner.open.as_mut() else { return };
+        let over = open.playing.as_ref().map_or(0.0, |playing| open.place(playing) * 1000.0) - KEEP_CAPTIONS;
+        open.inside.retain(|cue| cue.1 > over);
+        let text = text.lines().map(|line| clean(line, 300)).collect::<Vec<_>>().join("\n");
+        open.inside.push((start, end, text));
+        open.inside_text = captions(&open.inside);
+        self.changed();
+    }
+
+    fn pictures(&self, pictures: bool) {
+        let mut inner = self.lock();
+        let Some(open) = inner.open.as_mut().filter(|open| open.pictures != pictures) else { return };
+        open.pictures = pictures;
+        self.changed();
     }
 
     fn finish(&self) { self.change_run(|open, _| if let Some(run) = &mut open.run { run.done = true; }); }
@@ -297,7 +337,7 @@ fn status(inner: &Inner) -> Value {
 /// How it goes, for the menu in the app.
 fn watching(inner: &Inner) -> Value {
     match &inner.open {
-        Some(open) => json!({ "t": "watching", "viewers": open.viewers.len(), "way": open.run.as_ref().map(|run| run.way), "problem": open.problem }),
+        Some(open) => json!({ "t": "watching", "viewers": open.viewers.len(), "way": open.run.as_ref().map(|run| run.way), "pictures": open.pictures && open.playing.as_ref().is_some_and(|playing| playing.words.is_some()), "problem": open.problem }),
         None => json!({ "t": "closed", "why": inner.closed }),
     }
 }
@@ -415,7 +455,7 @@ fn open_door(live: &Shared, code: Code, quality: Quality) -> Result<Open, String
     let now = Instant::now();
     Ok(Open {
         addresses, code, tries: Tries::default(), viewers: BTreeMap::new(), behind: BTreeMap::new(), quality, smaller: None, playing: None, run: None, way: None, problem: None,
-        state: nothing(), pieces: list(None, None), captions: no_captions(), app_seen: now, played: now, tasks,
+        state: nothing(), pieces: list(None, None), captions: no_captions(), inside: Vec::new(), inside_text: captions(&[]), pictures: false, app_seen: now, played: now, tasks,
     })
 }
 
@@ -597,7 +637,7 @@ async fn run_guest(live: Shared, mut socket: WebSocket, from: SocketAddr) {
     let mut heard = tokio::time::Instant::now();
     loop {
         changes.borrow_and_update();
-        let current = live.lock().open.as_ref().filter(|open| open.viewers.contains_key(&id)).map(|open| [open.state.clone(), open.pieces.clone(), open.captions.clone()]);
+        let current = live.lock().open.as_ref().filter(|open| open.viewers.contains_key(&id)).map(|open| [open.state.clone(), open.pieces.clone(), open.shown_captions()]);
         let Some(current) = current else { send(&mut socket, &no("off")).await; return };
         for (sent, text) in sent.iter_mut().zip(current) {
             if sent.as_ref().is_some_and(|sent| Arc::ptr_eq(sent, &text)) { continue; }
@@ -686,7 +726,7 @@ mod tests {
         assert_eq!(let_in(&live, from, "0000-0000-0000"), Err("wrong"));
 
         let (id, path) = let_in(&live, from, &code).unwrap();
-        assert_eq!(live.wanted(), Some((Source { url: FILM.into(), audio: 1, quality: Quality::Best }, 60.0)));
+        assert_eq!(live.wanted(), Some((Source { url: FILM.into(), audio: 1, words: None, quality: Quality::Best }, 60.0)));
         live.begin(1, "video/mp4".into(), Bytes::from_static(b"init"), "copy");
         live.add(58.0, 64.0, Bytes::from_static(b"piece"));
         let run = live.lock().open.as_ref().unwrap().run.as_ref().unwrap().id;
@@ -707,7 +747,7 @@ mod tests {
         }
 
         // Nothing a guest ever gets says where the film comes from.
-        let texts = { let inner = live.lock(); let open = inner.open.as_ref().unwrap(); [open.state.clone(), open.pieces.clone(), open.captions.clone()] };
+        let texts = { let inner = live.lock(); let open = inner.open.as_ref().unwrap(); [open.state.clone(), open.pieces.clone(), open.shown_captions()] };
         assert!(texts.iter().all(|text| !text.contains("secret") && !text.contains("127.0.0.1")));
 
         drop(Seat(live.clone(), id));

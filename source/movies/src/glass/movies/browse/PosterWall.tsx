@@ -94,6 +94,9 @@ const PosterWall = ({ listKey, items, more, loading, stale, sort, startAt = 0, o
         };
     }, []);
 
+    // A few words under each poster need their place.
+    const noted = items.some(({ note }) => note !== undefined);
+
     const measure = useCallback(() => {
         const [scroller, grid] = [scrollRef.current, gridRef.current];
         if (!scroller || !grid || grid.clientWidth === 0) return;
@@ -104,7 +107,7 @@ const PosterWall = ({ listKey, items, more, loading, stale, sort, startAt = 0, o
         const card = (grid.clientWidth - gap * (columns - 1)) / columns;
         const next: Layout = { columns, card, gap, row: card * 1.5 + text + gap, height: scroller.clientHeight, top: grid.offsetTop };
         setLayout((before) => Object.entries(next).every(([name, value]) => before[name as keyof Layout] === value) ? before : next);
-    }, []);
+    }, [noted]);
 
     useLayoutEffect(() => {
         measure();
@@ -202,7 +205,7 @@ const PosterWall = ({ listKey, items, more, loading, stale, sort, startAt = 0, o
             <div className={styles['above']}>{children}</div>
             <div
                 ref={gridRef}
-                className={classNames(styles['grid'], { [styles['stale']]: stale })}
+                className={classNames(styles['grid'], { [styles['stale']]: stale, [styles['noted']]: noted })}
                 style={{ height: rows > 0 ? rows * row : undefined, '--columns': columns } as React.CSSProperties}
                 aria-busy={loading}
                 onKeyDown={onKeyDown}

@@ -14,6 +14,7 @@
       "name": "Find something",
       "points": [
         "Search the way you talk: \"that movie where he's stuck on Mars\", \"90s thriller with Brad Pitt\", \"like Arrival\"",
+        "Or say how you want to feel: \"something so sad I think about it for days but kinda recent\". Each film comes with a few words on why",
         "\"Pick for me\" by mood, time, years and more, or press \"Surprise me\"",
         "Sources sorted, the best one first"
       ]
@@ -25,6 +26,7 @@
         "Speed, captions, sound and picture size, each in a small menu",
         "A caption editor, and a fix for captions that come too early or too late",
         "When a source dies in the middle of a film, the next one takes over",
+        "A mini player that goes on in the corner while you browse, or stays on top of a game",
         "Save a moment as a clip"
       ]
     },
@@ -39,7 +41,7 @@
       "name": "Together",
       "points": [
         "Friends watch along at the same moment, with chat and one pause for everybody",
-        "Your phone as the remote, or the whole app on your phone at home"
+        "Your phone as the remote, or the whole app on your phone at home, also from an icon on its home screen"
       ]
     }
   ],
@@ -66,7 +68,8 @@
     "TorBox is a paid service of its own, from $3 a month. You don't need it if you have other sources. Neither TorBox nor Comet is ours.",
     "Movies and the normal Stremio share one player, so only one of them can be open at a time.",
     "The search in your own words needs a free TMDB key. The app shows you where to get one. This product uses the TMDB API but is not endorsed or certified by TMDB.",
-    "Movies is not made by Stremio."
+    "Movies is not made by Stremio.",
+    "Links for friends outside your home go through Cloudflare's free tunnel. Its program, [cloudflared](https://github.com/cloudflare/cloudflared), comes along under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)."
   ],
   "licence": "GPL-2.0, like the Stremio web app it is based on. The full source is in this repo.",
   "demo": {
