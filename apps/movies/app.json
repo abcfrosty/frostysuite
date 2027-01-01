@@ -14,14 +14,14 @@
       "name": "Find something",
       "points": [
         "Search the way you talk: \"that movie where he's stuck on Mars\", \"90s thriller with Brad Pitt\", \"like Arrival\"",
-        "\"Pick for me\" with genre, years, length, rating and more, for when you can't decide",
+        "\"Pick for me\" by mood, time, years and more, or press \"Surprise me\"",
         "Sources sorted, the best one first"
       ]
     },
     {
       "name": "Watch",
       "points": [
-        "Make the player bar as small or as big as you like",
+        "A calm bar on the bottom edge with nothing over the picture. Pull it to any size",
         "Speed, captions, sound and picture size, each in a small menu",
         "A caption editor, and a fix for captions that come too early or too late",
         "When a source dies in the middle of a film, the next one takes over",
@@ -39,7 +39,7 @@
       "name": "Together",
       "points": [
         "Friends watch along at the same moment, with chat and one pause for everybody",
-        "Your phone as the remote"
+        "Your phone as the remote, or the whole app on your phone at home"
       ]
     }
   ],

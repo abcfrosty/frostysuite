@@ -1,0 +1,83 @@
+// Copyright (C) 2017-2023 Smart code 203358507
+
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '~stremio/glass/glass.less';
+@import (reference) '../styles.less';
+
+.meta-row-placeholder-container {
+    .header-container {
+        .row-header();
+
+        .title-container {
+            flex: 1;
+            font-size: 1.35rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            color: @glass-text-3;
+
+            &:empty {
+                height: 1.2em;
+                background: linear-gradient(to right, var(--color-placeholder-background) 0 14rem, transparent 14rem 100%);
+            }
+        }
+
+        .see-all-container {
+            flex: none;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            color: @glass-text-3;
+
+            .label {
+                font-size: 0.9rem;
+                font-weight: 500;
+                color: currentColor;
+            }
+
+            .icon {
+                flex: none;
+                width: 1.1rem;
+                height: 1.1rem;
+                color: currentColor;
+            }
+        }
+    }
+
+    .meta-items-container {
+        .items-per-row();
+        display: flex;
+        padding: 0 var(--row-inset, 0rem);
+
+        .meta-item {
+            flex: 0 0 calc(100% / var(--items-per-row));
+            padding: @card-pad;
+
+            .poster-container {
+                border-radius: var(--border-radius);
+                padding-bottom: calc(100% * var(--poster-shape-ratio));
+                background-color: var(--color-placeholder-background);
+            }
+
+            .title-bar-container {
+                height: 3.5rem;
+                padding: 0.9rem 0.2rem 0;
+
+                .title-label {
+                    width: 60%;
+                    height: 0.9rem;
+                    border-radius: 0.45rem;
+                    background-color: var(--color-placeholder-background);
+                }
+            }
+        }
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .meta-row-placeholder-container .meta-items-container .meta-item {
+        flex-basis: 31%;
+        padding: @card-pad-phone;
+    }
+}

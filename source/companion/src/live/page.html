@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090b">
+<meta name="format-detection" content="telephone=no">
+<title>Watch</title>
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<form id="door" hidden>
+    <h1>Type the code</h1>
+    <p id="door-text">It is in the movie app, under Watch on another device.</p>
+    <input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="xxxx-xxxx-xxxx" aria-label="Code">
+    <button class="wide" type="submit">Watch</button>
+</form>
+
+<main id="film" hidden>
+    <video id="video" playsinline disablepictureinpicture></video>
+    <p id="words" hidden></p>
+    <div id="wait" role="status"><i id="ring"></i><span id="wait-text"></span></div>
+    <button id="start" class="pill" hidden>Turn the sound on</button>
+    <div id="bar">
+        <div class="names"><h1 id="title"></h1><p id="subtitle"></p></div>
+        <div id="line"><i id="done"></i></div>
+        <div class="row">
+            <span id="time"></span>
+            <button id="captions" aria-label="Captions" hidden><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="4"/><path d="M7 14.500h5M15 14.500h2"/></svg></button>
+            <button id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+            <button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></svg></button>
+        </div>
+    </div>
+</main>
+<script src="/page.js"></script>
+</body>
+</html>

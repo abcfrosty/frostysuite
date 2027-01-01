@@ -1,0 +1,115 @@
+// The parts every menu in the player is made of: @import (reference) '~stremio/glass/menu.less';
+// Signs instead of sentences, things next to each other instead of under each other.
+@import (reference) '~stremio/glass/glass.less';
+
+// A big sign with one or two words under it.
+.menu-tile() {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 5.25rem;
+    padding: 0 0.35rem;
+    border-radius: 1.25rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    color: @glass-text-2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    .glass-fill();
+    .glass-focus();
+
+    &:hover {
+        color: var(--foreground-color-primary);
+        background-color: @glass-hover;
+    }
+
+    &:global(.disabled) {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+}
+
+.menu-tile-sign() {
+    flex: none;
+    display: block;
+    width: 1.6rem;
+    height: 1.6rem;
+    color: var(--foreground-color-primary);
+}
+
+// Switched on.
+.menu-on() {
+    color: var(--accent-foreground-color);
+    background-color: var(--accent-background-color);
+
+    &:hover {
+        color: var(--accent-foreground-color);
+        background-color: var(--accent-background-color);
+        filter: brightness(1.08);
+    }
+}
+
+// A round button that is only a sign. Its title says what it does.
+.menu-tool() {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: var(--foreground-color-primary);
+    .glass-fill();
+    .glass-focus();
+
+    &:hover {
+        background-color: @glass-hover;
+    }
+
+    &:global(.disabled) {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+}
+
+.menu-tool-sign() {
+    flex: none;
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: inherit;
+}
+
+// A few answers in one pill, one of them chosen.
+.menu-switch() {
+    display: flex;
+    padding: 0.25rem;
+    border-radius: 999px;
+    overflow: visible;
+    .glass-fill();
+}
+
+.menu-switch-part() {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.35rem;
+    padding: 0 0.6rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: @glass-text-2;
+    .glass-focus();
+
+    &:hover {
+        color: var(--foreground-color-primary);
+    }
+}

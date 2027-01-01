@@ -1,0 +1,218 @@
+@import (reference) '~stremio/glass/menu.less';
+
+.part {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow: visible;
+}
+
+.text {
+    font-size: 0.9rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    color: @glass-text-2;
+}
+
+.result {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--foreground-color-primary);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    overflow: visible;
+
+    &.saved > svg {
+        flex: none;
+        width: 1.4rem;
+        height: 1.4rem;
+        color: #5be3a4;
+    }
+}
+
+.pill() {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--foreground-color-primary);
+    .glass-fill();
+    .glass-focus();
+
+    &:hover {
+        background-color: @glass-hover;
+    }
+
+    svg {
+        flex: none;
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+}
+
+.button {
+    .pill();
+    font-size: 0.88rem;
+}
+
+.main-button {
+    .pill();
+    .menu-on();
+    flex: 1;
+
+    &:global(.disabled) {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+}
+
+.tool {
+    .menu-tool();
+
+    svg {
+        .menu-tool-sign();
+    }
+}
+
+.switch {
+    .menu-switch();
+
+    .choice {
+        .menu-switch-part();
+
+        svg {
+            width: 1.2rem;
+            height: 1.2rem;
+        }
+
+        &.selected {
+            color: var(--foreground-color-primary);
+            background-color: rgba(255, 255, 255, 0.16);
+        }
+    }
+}
+
+// Work that is going on: a line that fills up, where the button was.
+.working {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground-color-primary);
+    .glass-fill();
+
+    > svg {
+        flex: none;
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+}
+
+.bar {
+    flex: 1;
+    height: 0.35rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.12);
+
+    .fill {
+        height: 100%;
+        border-radius: 999px;
+        background-color: var(--accent-background-color);
+        transform-origin: left;
+        transition: transform 0.3s @glass-ease;
+
+        &.endless {
+            width: 40%;
+            animation: endless 0.9s ease-in-out infinite alternate;
+        }
+    }
+}
+
+@keyframes endless {
+    to {
+        transform: translateX(150%);
+    }
+}
+
+.edges {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    overflow: visible;
+}
+
+.edge {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow: visible;
+}
+
+.still {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    border-radius: 0.9rem;
+    background-color: rgba(0, 0, 0, 0.45);
+    box-shadow: inset 0 0 0 1px @glass-line;
+    .glass-focus();
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .time {
+        position: absolute;
+        left: 0.4rem;
+        bottom: 0.4rem;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: #ffffff;
+        background-color: rgba(0, 0, 0, 0.65);
+    }
+}
+
+.nudges {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
+    overflow: visible;
+}
+
+.nudge {
+    .pill();
+    height: 2.1rem;
+    padding: 0;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+
+    &.here {
+        svg {
+            width: 1.05rem;
+            height: 1.05rem;
+        }
+    }
+}

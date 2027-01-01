@@ -1,0 +1,102 @@
+// Copyright (C) 2017-2023 Smart code 203358507
+
+@import (reference) '~stremio/glass/menu.less';
+
+// One line: the picture, what comes, play and close.
+.next-video-popup-container {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 29rem;
+    max-width: 100%;
+    padding: 0.7rem 0.9rem 0.7rem 0.7rem;
+    animation: slide-fade-in 0.3s @glass-ease;
+
+    @keyframes slide-fade-in {
+        0% {
+            opacity: 0;
+            transform: translateY(1rem);
+        }
+
+        100% {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    .poster-container {
+        flex: none;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 8rem;
+        aspect-ratio: 16 / 9;
+        border-radius: 0.9rem;
+        background-color: rgba(255, 255, 255, 0.07);
+
+        .poster-image {
+            flex: none;
+            width: 100%;
+            height: 100%;
+            object-position: center;
+            object-fit: cover;
+
+            &.blurred {
+                filter: blur(0.5rem);
+                -webkit-filter: blur(0.5rem);
+            }
+        }
+
+        .placeholder-icon {
+            flex: none;
+            width: 2rem;
+            height: 2rem;
+            color: @glass-text-2;
+        }
+    }
+
+    .info-container {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        padding: 0 0.3rem;
+
+        .name {
+            font-size: 0.82rem;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            color: @glass-text-2;
+        }
+
+        .title {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--foreground-color-primary);
+        }
+    }
+
+    .button {
+        .menu-tool();
+
+        svg {
+            .menu-tool-sign();
+        }
+
+        &.play {
+            .menu-on();
+            width: 3.25rem;
+            height: 3.25rem;
+
+            svg {
+                width: 1.5rem;
+                height: 1.5rem;
+            }
+        }
+    }
+}

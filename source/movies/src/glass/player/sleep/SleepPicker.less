@@ -1,0 +1,72 @@
+@import (reference) '~stremio/glass/menu.less';
+
+.sleep {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    overflow: visible;
+
+    .time {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        min-height: 4.25rem;
+        overflow: visible;
+    }
+
+    .middle {
+        min-width: 0;
+        text-align: center;
+    }
+
+    .value {
+        font-size: 1.75rem;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+        color: var(--foreground-color-primary);
+
+        &.none {
+            color: @glass-text-3;
+        }
+    }
+
+    .label {
+        font-size: 0.82rem;
+        white-space: nowrap;
+        color: @glass-text-2;
+    }
+
+    .step {
+        .menu-tool();
+
+        svg {
+            .menu-tool-sign();
+        }
+    }
+
+    .tiles {
+        display: flex;
+        gap: 0.5rem;
+        overflow: visible;
+    }
+
+    .tile {
+        .menu-tile();
+        flex: 1 1 0;
+
+        svg {
+            .menu-tile-sign();
+        }
+
+        &.on {
+            .menu-on();
+
+            svg {
+                color: inherit;
+            }
+        }
+    }
+}

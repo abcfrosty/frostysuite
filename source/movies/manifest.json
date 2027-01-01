@@ -1,0 +1,47 @@
+{
+    "name": "Movies",
+    "short_name": "Movies",
+    "description": "Movies and shows",
+    "background_color": "#08090b",
+    "theme_color": "#08090b",
+    "orientation": "any",
+    "display": "standalone",
+    "display_override": [
+        "standalone"
+    ],
+    "id": "./",
+    "scope": "./",
+    "start_url": "./",
+    "launch_handler": {
+        "client_mode": "focus-existing"
+    },
+    "shortcuts": [
+        {
+            "name": "Search",
+            "url": "./#/search"
+        },
+        {
+            "name": "Library",
+            "url": "./#/library"
+        },
+        {
+            "name": "Continue Watching",
+            "short_name": "Continue",
+            "url": "./#/continuewatching"
+        }
+    ],
+    "icons": [
+        {
+            "src": "images/icon_512x512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "images/icon_196x196.png",
+            "sizes": "196x196",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

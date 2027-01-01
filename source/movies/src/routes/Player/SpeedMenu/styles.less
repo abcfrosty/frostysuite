@@ -1,0 +1,60 @@
+// Copyright (C) 2017-2024 Smart code 203358507
+
+@import (reference) '~stremio/glass/menu.less';
+
+.speed-menu-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    width: 26rem;
+    padding: 1.1rem;
+
+    .current {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        overflow: visible;
+    }
+
+    .step {
+        .menu-tool();
+
+        svg {
+            .menu-tool-sign();
+        }
+    }
+
+    // Pressing the number goes back to normal speed.
+    .value {
+        position: relative;
+        min-width: 9rem;
+        padding: 0.1rem 2.2rem;
+        border-radius: 999px;
+        font-size: 2.1rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        color: var(--foreground-color-primary);
+        .glass-focus();
+
+        &:hover {
+            background-color: @glass-hover;
+        }
+
+        &:global(.disabled) {
+            opacity: 1;
+            // Still tells what it is for when it is pointed at.
+            pointer-events: auto;
+            cursor: default;
+        }
+
+        svg {
+            position: absolute;
+            top: calc(50% - 0.55rem);
+            right: 0.8rem;
+            width: 1.1rem;
+            height: 1.1rem;
+            color: @glass-text-2;
+        }
+    }
+}

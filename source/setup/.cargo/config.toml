@@ -1,0 +1,6 @@
+# Everything the program needs is inside the one file, so it also starts on a fresh PC.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[build]
+jobs = 6

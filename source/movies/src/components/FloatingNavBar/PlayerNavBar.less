@@ -1,0 +1,104 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '~stremio/glass/glass.less';
+
+@button-size: 3.25rem;
+
+.player-nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: calc(var(--safe-area-inset-top) + 1.25rem) 1.25rem 0;
+    overflow: visible;
+    .glass-sign-edge();
+}
+
+.player-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: @button-size;
+    height: @button-size;
+    border-radius: 50%;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.12s ease;
+    .glass-focus();
+
+    @media (pointer: fine) {
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.16);
+        }
+    }
+}
+
+.player-icon {
+    width: 1.7rem;
+    height: 1.7rem;
+    color: var(--player-foreground-color);
+    pointer-events: none;
+}
+
+.player-title-container {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+}
+
+.player-titles {
+    min-width: 0;
+}
+
+.player-title, .player-subtitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--player-foreground-color);
+}
+
+.player-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.player-subtitle {
+    margin-top: 0.15rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: @glass-text-2;
+}
+
+.player-actions {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    flex-shrink: 0;
+    overflow: visible;
+}
+
+.player-hdr {
+    display: flex;
+    flex-shrink: 0;
+    margin-left: 0.6rem;
+    opacity: 0.6;
+}
+
+.player-hdr-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--player-foreground-color);
+}
+
+.player-clock {
+    display: flex;
+    align-items: center;
+    height: @button-size;
+    padding: 0 0.75rem;
+    font-size: 1.05rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--player-foreground-color);
+    white-space: nowrap;
+}

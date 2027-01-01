@@ -1,0 +1,40 @@
+@import (reference) '~stremio/glass/glass.less';
+
+.notice {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    width: 24rem;
+    max-width: calc(100% - 2rem);
+    padding: 2rem;
+    border-radius: 1.75rem;
+    text-align: center;
+    transform: translate(-50%, -50%);
+    .glass-thick();
+    --glass-solid: 0.93;
+
+    .title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--foreground-color-primary);
+    }
+
+    .text {
+        color: @glass-text-2;
+    }
+
+    .button {
+        margin-top: 0.5rem;
+        padding: 0.8rem 1.6rem;
+        border-radius: 999px;
+        font-weight: 600;
+        color: var(--accent-foreground-color);
+        background-color: var(--accent-background-color);
+        .glass-focus();
+    }
+}

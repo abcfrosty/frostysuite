@@ -1,0 +1,111 @@
+@import (reference) '~stremio/glass/menu.less';
+
+.night {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.9rem;
+    overflow: visible;
+
+    &.missing {
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        font-size: 0.9rem;
+        text-align: center;
+        color: @glass-text-2;
+
+        svg {
+            .menu-tile-sign();
+        }
+    }
+
+    .screens {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        overflow: visible;
+    }
+
+    .screen {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        overflow: visible;
+
+        &.off {
+            opacity: 0.45;
+        }
+    }
+
+    .tool, .sign {
+        .menu-tool();
+
+        svg {
+            .menu-tool-sign();
+        }
+
+        &.on {
+            .menu-on();
+        }
+    }
+
+    .sign {
+        background: none;
+        box-shadow: none;
+    }
+
+    .light {
+        flex: 1;
+        min-width: 0;
+        overflow: visible;
+    }
+
+    .name {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        color: @glass-text-2;
+
+        span:first-child {
+            min-width: 0;
+            text-overflow: ellipsis;
+            color: var(--foreground-color-primary);
+        }
+    }
+
+    .slider {
+        width: 100%;
+    }
+
+    .error {
+        font-size: 0.9rem;
+        color: #ffb09a;
+    }
+
+    .tiles {
+        display: flex;
+        gap: 0.5rem;
+        overflow: visible;
+    }
+
+    .tile {
+        .menu-tile();
+        flex: 1 1 0;
+
+        svg {
+            .menu-tile-sign();
+        }
+
+        &.on {
+            .menu-on();
+
+            svg {
+                color: inherit;
+            }
+        }
+    }
+}

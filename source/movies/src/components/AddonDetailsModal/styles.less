@@ -1,0 +1,35 @@
+// Copyright (C) 2017-2023 Smart code 203358507
+
+@import (reference) '~stremio/glass/glass.less';
+
+.addon-details-modal-container {
+    .addon-details-container, .addon-details-message-container {
+        width: 40rem;
+        max-width: 100%;
+        color: var(--foreground-color-primary);
+    }
+
+    .cancel-button {
+        .glass-fill();
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.14);
+        }
+
+        > :last-child {
+            color: var(--foreground-color-primary);
+        }
+    }
+
+    .uninstall-button {
+        .glass-fill();
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.14);
+        }
+
+        > :last-child {
+            color: color-mix(in srgb, var(--danger-color) 60%, #fff);
+        }
+    }
+}

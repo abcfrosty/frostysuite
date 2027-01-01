@@ -1,0 +1,119 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+@import (reference) '../variables.less';
+@import (reference) '~stremio/glass/glass.less';
+
+.hero-art {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: @hero-base;
+    padding: 0 1.25rem 0.25rem;
+
+    .art {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: -1;
+        mask-image: linear-gradient(180deg, #000000 0%, #000000 45%, rgba(0, 0, 0, 0.5) 74%, transparent 100%);
+
+        .image {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: 50% 25%;
+            animation: hero-art-fade-in 0.6s ease-out;
+
+            &.still {
+                position: absolute;
+                top: 0;
+                left: 0;
+            }
+
+            &.blurred {
+                filter: blur(1.25rem);
+                transform: scale(1.1);
+            }
+        }
+    }
+}
+
+.copy {
+    flex: none;
+    overflow: visible;
+
+    .logo {
+        margin: 0;
+
+        img {
+            object-position: left center;
+        }
+    }
+
+    .label {
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-weight: 600;
+        color: @glass-text-2;
+    }
+
+    .title {
+        margin-top: 0.25rem;
+        font-size: 2rem;
+        line-height: 1.15;
+        padding-bottom: 0.1em;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #fff;
+        overflow-wrap: anywhere;
+    }
+}
+
+.bar {
+    position: sticky;
+    top: 0;
+    z-index: 9;
+    height: 0;
+    overflow: visible;
+    pointer-events: none;
+
+    .bar-content {
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        display: flex;
+        align-items: center;
+        height: @nav-size;
+        padding: var(--safe-area-inset-top) 8.5rem 0 5rem;
+        opacity: 0;
+        transition: opacity 0.25s;
+        .page-background(left calc(-1 * var(--safe-area-inset-left)) top 0);
+    }
+
+    &.visible .bar-content {
+        opacity: 1;
+    }
+
+    .bar-text {
+        flex: 1;
+        min-width: 0;
+        font-size: 1rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--foreground-color-primary);
+    }
+}
+
+@keyframes hero-art-fade-in {
+    from {
+        opacity: 0;
+    }
+}

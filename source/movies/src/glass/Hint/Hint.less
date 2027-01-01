@@ -1,0 +1,48 @@
+@import (reference) '../glass.less';
+
+.hint {
+    display: inline-flex;
+    flex: none;
+    padding: 0.3rem;
+    margin: -0.3rem 0 -0.3rem 0.15rem;
+    vertical-align: middle;
+    color: @glass-text-3;
+    cursor: help;
+    overflow: visible;
+
+    .icon {
+        width: 1.05rem;
+        height: 1.05rem;
+    }
+
+    .bubble {
+        position: absolute;
+        top: calc(100% - 0.35rem);
+        left: 1rem;
+        z-index: 5;
+        width: max-content;
+        max-width: min(24rem, calc(100% - 2rem));
+        padding: 0.75rem 1rem;
+        border-radius: 1rem;
+        font-size: 0.9rem;
+        font-weight: 500;
+        line-height: 1.45;
+        white-space: normal;
+        color: rgba(255, 255, 255, 0.86);
+        background-color: #24272e;
+        box-shadow: @glass-edge, 0 0.8rem 2rem rgba(0, 0, 0, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-0.25rem);
+        transition: opacity 0.14s, transform 0.2s @glass-ease;
+    }
+
+    &:hover {
+        color: #fff;
+
+        .bubble {
+            opacity: 1;
+            transform: none;
+        }
+    }
+}

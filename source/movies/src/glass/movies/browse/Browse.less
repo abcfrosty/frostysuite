@@ -1,0 +1,115 @@
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '../../glass.less';
+
+.page {
+    height: 100%;
+}
+
+.content {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: visible;
+}
+
+.pick {
+    .glass-fill();
+    .glass-focus();
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: 2.7rem;
+    padding: 0 1.15rem;
+    border-radius: 2.7rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--foreground-color-primary);
+
+    .icon {
+        width: 1.15rem;
+        height: 1.15rem;
+        color: currentColor;
+    }
+
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.14);
+    }
+}
+
+.lines {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem 1.5rem;
+    padding: 0.35rem 2rem 0.2rem;
+    font-size: 0.9rem;
+    color: @glass-text-3;
+    overflow: visible;
+
+    .line {
+        .glass-focus();
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.2rem 0;
+        border-radius: 0.4rem;
+
+        .icon {
+            flex: none;
+            width: 0.85rem;
+            height: 0.85rem;
+            color: currentColor;
+        }
+
+        &:hover {
+            color: #fff;
+        }
+    }
+}
+
+.message {
+    padding: 5rem 2rem;
+    text-align: center;
+
+    .title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--foreground-color-primary);
+    }
+
+    .text {
+        margin-top: 0.6rem;
+        color: @glass-text-2;
+    }
+
+    .button {
+        .glass-fill();
+        .glass-focus();
+        display: inline-flex;
+        align-items: center;
+        height: 3rem;
+        padding: 0 1.5rem;
+        margin-top: 1.5rem;
+        border-radius: 3rem;
+        font-weight: 600;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.14);
+        }
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .pick {
+        padding: 0 0.8rem;
+
+        .label {
+            display: none;
+        }
+    }
+
+    .lines {
+        padding: 0.35rem 1rem 0.2rem;
+    }
+}

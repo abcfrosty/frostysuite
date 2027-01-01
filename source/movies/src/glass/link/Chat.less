@@ -1,0 +1,137 @@
+@import (reference) '~stremio/glass/glass.less';
+
+.chat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow: visible;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    max-height: 12rem;
+    padding: 0.75rem 1rem;
+    border-radius: 1rem;
+    overflow: hidden auto;
+    .glass-fill();
+}
+
+.message {
+    flex: none;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+
+.field {
+    display: flex;
+    gap: 0.5rem;
+    overflow: visible;
+
+    input {
+        flex: 1;
+        min-width: 0;
+        height: 2.75rem;
+        padding: 0 1rem;
+        border-radius: 999px;
+        font-size: 0.95rem;
+        color: var(--foreground-color-primary);
+        .glass-fill();
+        .glass-focus();
+
+        &::placeholder {
+            color: @glass-text-3;
+        }
+    }
+
+    .send {
+        flex: none;
+        display: flex;
+        align-items: center;
+        padding: 0 1.1rem;
+        border-radius: 999px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        .glass-fill();
+        .glass-focus();
+
+        &:hover {
+            background-color: @glass-hover;
+        }
+
+        &:global(.disabled) {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+    }
+}
+
+// Above the bar and the sleep timer, on the other side of the menus.
+.overlay {
+    position: absolute;
+    left: calc(1.25rem + var(--safe-area-inset-left));
+    bottom: calc(12.25rem + var(--safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    width: ~"min(22rem, calc(100% - 2.5rem))";
+    overflow: visible;
+
+    .bubble, .quick, .open {
+        background-color: rgba(20, 22, 27, 0.88);
+        box-shadow: @glass-edge, 0 0.5rem 1.5rem rgba(0, 0, 0, 0.35);
+    }
+
+    .bubble {
+        max-width: 100%;
+        max-height: 9rem;
+        padding: 0.6rem 1rem;
+        border-radius: 1.1rem;
+        font-size: 0.95rem;
+        line-height: 1.4;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        animation: say 8s @glass-ease forwards;
+    }
+
+    .quick {
+        width: 100%;
+        padding: 0.5rem;
+        border-radius: 999px;
+        overflow: visible;
+        pointer-events: auto;
+    }
+
+    .open {
+        padding: 0.55rem 1.1rem;
+        border-radius: 999px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+
+        &.awake {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        &:hover {
+            background-color: rgba(48, 51, 58, 0.95);
+        }
+    }
+}
+
+@keyframes say {
+    0% { opacity: 0; transform: translateX(-0.75rem); }
+    3% { opacity: 1; transform: none; }
+    94% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .overlay .bubble { animation: none; }
+}

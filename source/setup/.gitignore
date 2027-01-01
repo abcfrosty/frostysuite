@@ -1,0 +1,6 @@
+target
+gen
+out
+*.log
+test-run*
+movies-source.txt

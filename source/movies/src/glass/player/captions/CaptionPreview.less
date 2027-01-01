@@ -1,0 +1,24 @@
+.preview {
+    position: relative;
+    aspect-ratio: ~"16 / 9";
+    container-type: size;
+    border-radius: 0.875rem;
+    background:
+        radial-gradient(ellipse 60% 70% at 72% 30%, rgba(255, 214, 150, 0.75), transparent 70%),
+        linear-gradient(180deg, #6a8fb5 0%, #c2a58d 52%, #3b3a34 53%, #14150f 100%);
+
+    .caption-layer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        text-align: center;
+        overflow: visible;
+    }
+
+    .caption {
+        display: inline-block;
+        padding: 0.2em;
+        white-space: pre-wrap;
+        overflow: visible;
+    }
+}

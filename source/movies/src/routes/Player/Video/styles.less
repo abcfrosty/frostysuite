@@ -1,0 +1,49 @@
+// Copyright (C) 2017-2023 Smart code 203358507
+
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.video-container {
+    .video {
+        width: 100%;
+        height: 100%;
+
+        * {
+            font-size: inherit;
+        }
+
+        // Captions drawn by the video library come with inline styles and no font or edge setting.
+        // See useCaptionLook.
+        > div > div > div {
+            font-family: var(--caption-font) !important;
+            border-radius: 0.2em;
+        }
+
+        &[data-caption-edge='none'] > div > div > div {
+            text-shadow: none !important;
+        }
+
+        &[data-caption-edge='shadow'] > div > div > div {
+            text-shadow: 0 0.08em 0.14em rgba(0, 0, 0, 0.95), 0 0 0.35em rgba(0, 0, 0, 0.55) !important;
+        }
+
+        // Text captions inside the video file, drawn by the browser itself.
+        video::cue {
+            font-family: var(--caption-font) !important;
+        }
+
+        &[data-caption-edge='none'] video::cue {
+            text-shadow: none !important;
+        }
+
+        &[data-caption-edge='shadow'] video::cue {
+            text-shadow: 0 0.08em 0.14em rgba(0, 0, 0, 0.95) !important;
+        }
+    }
+
+    // Beside the captions panel on narrower windows, where it would cover the end of the line.
+    &.captions-aside .video > div {
+        @media only screen and (max-width: @medium) {
+            right: 29rem !important;
+        }
+    }
+}

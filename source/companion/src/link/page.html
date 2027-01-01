@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090b">
+<meta name="format-detection" content="telephone=no">
+<title>Remote</title>
+<link rel="stylesheet" href="/page.css">
+</head>
+<body>
+<img id="glow" alt="" hidden>
+<p id="status" role="status" hidden></p>
+
+<nav id="ways" hidden>
+    <a id="app" aria-label="Back to Movies"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a id="here" aria-label="Watch on this phone"><svg viewBox="0 0 24 24"><path d="M7 2.5h10v19H7zM11 18.500h2M10.500 8v5l4-2.500z"/></svg></a>
+</nav>
+
+<form id="door" hidden>
+    <h1>Type the code</h1>
+    <p id="door-text">It is under the picture on your PC.</p>
+    <input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="xxxx-xxxx-xxxx" aria-label="Code">
+    <button class="wide" type="submit">Connect</button>
+</form>
+
+<main id="film" hidden>
+    <div id="frame" class="poster" hidden><img id="poster" alt=""></div>
+    <h1 id="title"></h1>
+    <p id="subtitle"></p>
+
+    <section id="remote" hidden>
+        <div class="line">
+            <input id="time" type="range" min="0" max="1000" value="0" aria-label="Position">
+            <div class="ends"><span id="now"></span><span id="left"></span></div>
+        </div>
+        <div class="keys">
+            <button id="back" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 4.5a8.5 8.5 0 1 1-8.5 8.5M15 1.5l-3 3 3 3"/></svg><b>10</b></button>
+            <button id="toggle" class="big" aria-label="Play"><svg class="play" viewBox="0 0 24 24"><path d="M8 5.200v13.600L19 12z"/></svg><svg class="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+            <button id="forward" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24"><path d="M12 4.5a8.5 8.5 0 1 0 8.5 8.5M9 1.5l3 3-3 3"/></svg><b>10</b></button>
+        </div>
+        <div class="card row">
+            <button id="mute" aria-label="Sound off"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+            <input id="volume" type="range" min="0" max="100" value="100" aria-label="Volume">
+        </div>
+        <div id="captions" class="card">
+            <div class="label"><span>Captions</span><span id="delay"></span></div>
+            <div class="row"><button id="earlier">Earlier</button><button id="later">Later</button></div>
+        </div>
+        <button id="next" class="wide">Next episode</button>
+    </section>
+
+    <section id="party" hidden>
+        <p id="playing"></p>
+        <h2>Watch along in your movie app</h2>
+        <ol>
+            <li>Do this on the PC that has the same movie app as your friend.</li>
+            <li>Press Watch along. Movies opens and asks if you want to join.</li>
+            <li>Pick a source for the same title and press play. You stay in step from then on.</li>
+        </ol>
+        <a id="open" class="wide" hidden>Watch along</a>
+        <h2>It doesn't open?</h2>
+        <ol>
+            <li>Copy the link.</li>
+            <li>Start the movie app and play anything in it.</li>
+            <li>In the player press Together, paste the link and press Join.</li>
+        </ol>
+        <button id="copy" class="wide quiet">Copy the link</button>
+    </section>
+</main>
+<script src="/page.js"></script>
+</body>
+</html>

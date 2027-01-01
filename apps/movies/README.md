@@ -11,17 +11,17 @@
 <tr><td width=50% align=center><img src="pictures/title.png" width="100%" alt="Every source sorted, the best one on top"><br><sub>Every source sorted, the best one on top</sub></td><td width=50% align=center><img src="pictures/player.png" width="100%" alt="Nothing in the way of the film"><br><sub>Nothing in the way of the film</sub></td></tr>
 </table>
 
-<p align="center"><img src="../../art/movies-can.png" alt="Find something: Search the way you talk: &quot;that movie where he&#x27;s stuck on Mars&quot;, &quot;90s thriller with Brad Pitt&quot;, &quot;like Arrival&quot;, &quot;Pick for me&quot; with genre, years, length, rating and more, for when you can&#x27;t decide, Sources sorted, the best one first. Watch: Make the player bar as small or as big as you like, Speed, captions, sound and picture size, each in a small menu, A caption editor, and a fix for captions that come too early or too late, When a source dies in the middle of a film, the next one takes over, Save a moment as a clip. At night: Dims or blacks out your other screens and gives them their light back afterwards, A sleep timer that fades the sound out, keeps your spot and can turn the PC off. Together: Friends watch along at the same moment, with chat and one pause for everybody, Your phone as the remote"></p>
+<p align="center"><img src="../../art/movies-can.png" alt="Find something: Search the way you talk: &quot;that movie where he&#x27;s stuck on Mars&quot;, &quot;90s thriller with Brad Pitt&quot;, &quot;like Arrival&quot;, &quot;Pick for me&quot; by mood, time, years and more, or press &quot;Surprise me&quot;, Sources sorted, the best one first. Watch: A calm bar on the bottom edge with nothing over the picture. Pull it to any size, Speed, captions, sound and picture size, each in a small menu, A caption editor, and a fix for captions that come too early or too late, When a source dies in the middle of a film, the next one takes over, Save a moment as a clip. At night: Dims or blacks out your other screens and gives them their light back afterwards, A sleep timer that fades the sound out, keeps your spot and can turn the PC off. Together: Friends watch along at the same moment, with chat and one pause for everybody, Your phone as the remote, or the whole app on your phone at home"></p>
 
 <details><summary>The same as text</summary>
 
 **Find something**
 - Search the way you talk: "that movie where he's stuck on Mars", "90s thriller with Brad Pitt", "like Arrival"
-- "Pick for me" with genre, years, length, rating and more, for when you can't decide
+- "Pick for me" by mood, time, years and more, or press "Surprise me"
 - Sources sorted, the best one first
 
 **Watch**
-- Make the player bar as small or as big as you like
+- A calm bar on the bottom edge with nothing over the picture. Pull it to any size
 - Speed, captions, sound and picture size, each in a small menu
 - A caption editor, and a fix for captions that come too early or too late
 - When a source dies in the middle of a film, the next one takes over
@@ -33,7 +33,7 @@
 
 **Together**
 - Friends watch along at the same moment, with chat and one pause for everybody
-- Your phone as the remote
+- Your phone as the remote, or the whole app on your phone at home
 
 </details>
 

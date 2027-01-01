@@ -1,0 +1,26 @@
+@import (reference) '~stremio/glass/glass.less';
+
+.indicator-container {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 3rem;
+    user-select: none;
+
+    .indicator {
+        flex: none;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        padding: 0 1.5rem;
+        border-radius: 4rem;
+        text-align: center;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--foreground-color-primary);
+        .glass();
+    }
+}

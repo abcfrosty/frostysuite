@@ -1,0 +1,25 @@
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.accent {
+    width: 23rem;
+    padding: 5px;
+    margin: -5px;
+    overflow: visible;
+}
+
+.slider {
+    flex: 1;
+}
+
+.value {
+    flex: none;
+    width: 2rem;
+    text-align: right;
+    color: var(--foreground-color-secondary);
+}
+
+@media only screen and (max-width: @minimum) {
+    .accent {
+        width: auto;
+    }
+}

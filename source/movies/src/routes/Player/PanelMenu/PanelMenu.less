@@ -1,0 +1,42 @@
+@import (reference) '~stremio/glass/glass.less';
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.panel-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: 26rem;
+    padding: 1.25rem;
+
+    // Nothing in it, for example when the part could not be loaded.
+    &:empty {
+        display: none;
+    }
+
+    > * {
+        flex: none;
+    }
+
+    &.wide > * + * {
+        padding-top: 1.5rem;
+        border-top: 1px solid @glass-line;
+    }
+}
+
+@media only screen and (min-width: @small) {
+    .panel-menu.wide {
+        flex-direction: row;
+        width: 48rem;
+
+        > * {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+
+        > * + * {
+            padding: 0 0 0 1.5rem;
+            border-top: none;
+            border-left: 1px solid @glass-line;
+        }
+    }
+}

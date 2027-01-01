@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08090b">
+<meta name="format-detection" content="telephone=no">
+<title>Movies</title>
+<link rel="stylesheet" href="/pair.css">
+</head>
+<body>
+<p id="status" role="status" hidden></p>
+<form id="door" hidden>
+    <h1>Movies on this phone</h1>
+    <p id="door-text">Scan the picture in Movies on your PC, or type the code from there.</p>
+    <input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="xxxx-xxxx-xxxx" aria-label="Code">
+    <button class="wide" type="submit">Connect</button>
+</form>
+<script src="/pair.js"></script>
+</body>
+</html>

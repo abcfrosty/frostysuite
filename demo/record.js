@@ -1,6 +1,6 @@
 // Opens the real app in a hidden browser that can only reach world.js, and films it. Words: <folder with the art> <folder for the results> <scene>
 const { spawn, fork, execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-const [ART, OUT, SCENE] = process.argv.slice(2), APP = path.resolve(__dirname, '../../movies/app'), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const [ART, OUT, SCENE] = process.argv.slice(2), APP = path.resolve(process.env.APP || path.join(__dirname, '../../movies/app')), EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const wait = (ms) => new Promise((done) => setTimeout(done, ms)), W = 1280, H = 720;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.webp': 'image/webp' };
 const scenes = require('./scenes.js');
@@ -33,6 +33,7 @@ const scenes = require('./scenes.js');
       to: async (find, ms) => { const box = await where(find); if (!box) { await go.still('stuck'); throw Error('not there: ' + find); } await go.move(box[0], box[1], ms); },
       click: async (find, ms) => { await go.to(find, ms); await wait(120); await go.press(); },
       drag: async (find, from, to, ms) => { const [x, y, w] = await where(find), left = x - w / 2; await go.move(left + w * from, y, 500); await mouse('mousePressed', ...at, { button: 'left', buttons: 1, clickCount: 1 }); for (const stop of [].concat(to)) await go.move(left + w * stop, y, ms, true); await mouse('mouseReleased', ...at, { button: 'left', clickCount: 1 }); },
+      pull: async (find, stops, ms) => { await go.to(find, 700); const [x, y] = at; await wait(350); await mouse('mousePressed', x, y, { button: 'left', buttons: 1, clickCount: 1 }); for (const up of stops) await go.move(x, y - up, ms, true); await mouse('mouseReleased', ...at, { button: 'left', clickCount: 1 }); },
       wheel: async (by, ms = 700) => { const steps = Math.round(ms / 16); for (let n = 0; n < steps; n++) { mouse('mouseWheel', ...at, { deltaX: 0, deltaY: by / steps }); await wait(15); } },
       type: async (text) => { for (const letter of text) { await send('Input.insertText', { text: letter }); await wait(45 + Math.random() * 50); } },
       key: async (key, code) => { await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key, windowsVirtualKeyCode: code }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code }); },

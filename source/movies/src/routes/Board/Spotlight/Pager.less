@@ -1,0 +1,155 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+@import (reference) './variables.less';
+
+@fill-duration: 10s;
+
+.pager {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    overflow: visible;
+
+    .control {
+        .glass-focus();
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        border-radius: 50%;
+        color: @glass-text-2;
+
+        .icon {
+            flex: none;
+            width: 1.1rem;
+            height: 1.1rem;
+            color: currentColor;
+        }
+
+        &:hover {
+            color: #fff;
+            background-color: @glass-hover;
+        }
+    }
+
+    .thumbs {
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.25rem;
+        overflow: visible;
+    }
+
+    .thumb {
+        .glass-focus();
+        position: relative;
+        flex: none;
+        width: 6.75rem;
+        height: 3.8rem;
+        border-radius: 0.7rem;
+        background-color: var(--surface-background-color);
+        opacity: 0.55;
+        transition: opacity 0.2s, transform 0.3s @glass-ease;
+
+        .image {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .bar {
+            position: absolute;
+            right: 0.5rem;
+            bottom: 0.45rem;
+            left: 0.5rem;
+            height: 0.2rem;
+            border-radius: 0.2rem;
+            opacity: 0;
+            background-color: rgba(255, 255, 255, 0.35);
+        }
+
+        .fill {
+            height: 100%;
+            border-radius: inherit;
+            background-color: #fff;
+            transform-origin: left;
+        }
+
+        &:hover, &.on {
+            opacity: 1;
+        }
+
+        &.on {
+            transform: translateY(-0.25rem);
+
+            .bar {
+                opacity: 1;
+            }
+
+            .fill {
+                animation: fill @fill-duration linear forwards;
+                animation-play-state: var(--spotlight-play-state, running);
+            }
+        }
+    }
+}
+
+.pager.stopped .thumb.on .fill {
+    animation: none;
+}
+
+@keyframes fill {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+@media only screen and (max-width: @small) {
+    .pager .thumb {
+        width: 4.75rem;
+        height: 2.7rem;
+    }
+}
+
+@media @bars {
+    .pager {
+        .control {
+            display: none;
+        }
+
+        .thumbs {
+            gap: 0.25rem;
+        }
+
+        .thumb, .thumb.on {
+            display: flex;
+            align-items: center;
+            width: 1.75rem;
+            height: 2.25rem;
+            border-radius: 0.5rem;
+            background: none;
+            opacity: 1;
+            transform: none;
+
+            .image {
+                display: none;
+            }
+
+            .bar {
+                position: static;
+                flex: 1;
+                opacity: 1;
+                height: 0.25rem;
+                background-color: rgba(255, 255, 255, 0.28);
+            }
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pager .thumb {
+        transition: none;
+    }
+}

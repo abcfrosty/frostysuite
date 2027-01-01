@@ -1,0 +1,24 @@
+.speed-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow: visible;
+
+    .pick {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        overflow: visible;
+
+        > :first-child {
+            flex: 1;
+        }
+    }
+
+    .value {
+        width: 3.5rem;
+        font-weight: 600;
+        text-align: right;
+        color: var(--foreground-color-primary);
+    }
+}

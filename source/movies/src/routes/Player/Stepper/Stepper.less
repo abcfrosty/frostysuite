@@ -1,0 +1,50 @@
+@import (reference) '~stremio/glass/menu.less';
+
+.stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    overflow: visible;
+
+    &:global(.disabled) .content {
+        opacity: 0.4;
+    }
+
+    .sign {
+        flex: none;
+        display: flex;
+        padding-left: 0.4rem;
+
+        svg {
+            .menu-tool-sign();
+            color: @glass-text-2;
+        }
+    }
+
+    .content {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        border-radius: 2.75rem;
+        overflow: visible;
+        .glass-fill();
+    }
+
+    .button {
+        .menu-tool();
+        background: none;
+        box-shadow: none;
+
+        svg {
+            .menu-tool-sign();
+        }
+    }
+
+    .value {
+        flex: 1;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        color: var(--foreground-color-primary);
+    }
+}

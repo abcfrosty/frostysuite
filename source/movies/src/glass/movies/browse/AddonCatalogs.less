@@ -1,0 +1,31 @@
+@import (reference) '../../glass.less';
+
+.addon {
+    padding-bottom: 0.6rem;
+    overflow: visible;
+
+    .name {
+        padding: 0.3rem 0.8rem 0.4rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: @glass-text-3;
+    }
+
+    .catalog {
+        .glass-focus();
+        display: flex;
+        align-items: center;
+        min-height: 2.7rem;
+        padding: 0.4rem 0.8rem;
+        border-radius: 0.8rem;
+        font-weight: 500;
+
+        &:hover {
+            background-color: @glass-hover;
+        }
+
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+    }
+}

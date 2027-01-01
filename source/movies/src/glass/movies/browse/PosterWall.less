@@ -1,0 +1,56 @@
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '../../glass.less';
+
+.scroll {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    padding-bottom: calc(var(--floating-nav-clearance, 0rem) + 1.5rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.above {
+    overflow: visible;
+}
+
+.grid {
+    --card-min: 10.5rem;
+    --card-gap: 1.15rem;
+    --card-text: 3.2rem;
+    position: relative;
+    margin: 0.75rem 2rem 0;
+    overflow: visible;
+    transition: opacity 0.15s;
+
+    &.stale {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+}
+
+.row {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    column-gap: calc(var(--card-gap));
+    overflow: visible;
+    contain: layout style;
+}
+
+.placeholder {
+    aspect-ratio: 2 / 3;
+    border-radius: 0.8rem;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+@media only screen and (max-width: @minimum) {
+    .grid {
+        --card-min: 6.6rem;
+        --card-gap: 0.7rem;
+        margin: 0.5rem 1rem 0;
+    }
+}

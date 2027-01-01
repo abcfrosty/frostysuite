@@ -1,0 +1,46 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+@import (reference) '../variables.less';
+@import (reference) '~stremio/glass/glass.less';
+
+.container {
+    max-width: 38rem;
+    overflow: visible;
+}
+
+.description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 1rem;
+    line-height: 1.6;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.72);
+
+    &.expanded {
+        -webkit-line-clamp: unset;
+    }
+}
+
+.more {
+    .glass-focus();
+    width: fit-content;
+    margin-top: 0.25rem;
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #fff;
+
+    &:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
+@media @desktop-short {
+    .description {
+        -webkit-line-clamp: 2;
+        font-size: 0.875rem;
+    }
+}

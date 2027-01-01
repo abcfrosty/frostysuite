@@ -1,0 +1,54 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+@import (reference) '~stremio/glass/glass.less';
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.group {
+    padding-bottom: 1.5rem;
+    break-inside: avoid;
+    overflow: visible;
+
+    &.wide {
+        column-span: all;
+    }
+
+    .heading {
+        position: relative;
+        display: flex;
+        align-items: center;
+        min-height: 2rem;
+        overflow: visible;
+        margin-bottom: 0.65rem;
+
+        .title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--foreground-color-primary);
+        }
+
+        .supporters-badge {
+            margin-left: 0.5rem;
+        }
+    }
+
+    .card {
+        position: relative;
+        border-radius: 1.25rem;
+        .glass-fill();
+        overflow: visible;
+
+        &.padded {
+            padding: 1.25rem;
+        }
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .group {
+        padding-bottom: 1rem;
+
+        .card.padded {
+            padding: 1rem;
+        }
+    }
+}

@@ -1,0 +1,56 @@
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '../glass.less';
+
+.empty {
+    padding: 8rem 2rem 2rem;
+    text-align: center;
+
+    .title {
+        font-size: 1.6rem;
+        font-weight: 600;
+        color: var(--foreground-color-primary);
+    }
+
+    .text {
+        max-width: 28rem;
+        margin: 0.8rem auto 0;
+        line-height: 1.5;
+        color: @glass-text-2;
+    }
+}
+
+.end {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 2rem 1.5rem 1.5rem;
+    overflow: visible;
+
+    .link {
+        .glass-fill();
+        .glass-focus();
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        height: 2.9rem;
+        padding: 0 1.3rem 0 1.1rem;
+        border-radius: 2.9rem;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: @glass-text-2;
+
+        &:hover {
+            color: #fff;
+            background-color: rgba(255, 255, 255, 0.14);
+        }
+
+        .icon {
+            flex: none;
+            width: 1.05rem;
+            height: 1.05rem;
+            color: currentColor;
+        }
+    }
+}

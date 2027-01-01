@@ -1,0 +1,67 @@
+// Copyright (C) 2017-2024 Smart code 203358507
+
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '~stremio/glass/glass.less';
+
+.warning-container {
+    .glass-thick();
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 0.7rem 0.7rem 0.7rem 1.25rem;
+    border-radius: 1.5rem;
+
+    .warning-statement {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        font-size: 0.92rem;
+        color: var(--foreground-color-primary);
+
+        &::before {
+            content: '';
+            flex: none;
+            width: 0.5rem;
+            height: 0.5rem;
+            border-radius: 50%;
+            background-color: var(--warning-color);
+        }
+    }
+
+    .actions {
+        display: flex;
+        gap: 0.4rem;
+
+        .action {
+            flex: none;
+            padding: 0.55rem 0.95rem;
+            border-radius: 2rem;
+            color: var(--foreground-color-primary);
+            background-color: @glass-hover;
+
+            .label {
+                font-size: 0.88rem;
+                font-weight: 600;
+                color: currentColor;
+            }
+
+            &:hover {
+                background-color: rgba(255, 255, 255, 0.18);
+            }
+        }
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .warning-container {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.7rem;
+        padding: 1rem;
+
+        .actions {
+            justify-content: center;
+        }
+    }
+}

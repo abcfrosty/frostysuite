@@ -1,0 +1,26 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '~stremio/common/content-variables.less';
+@import (reference) '~stremio/routes/Details/variables.less';
+@import (reference) '~stremio/glass/glass.less';
+
+@row-overlap: 1.5rem;
+@hero-height: ~"clamp(34rem, calc(var(--dynamic-viewport-height) * 0.8), 62rem)";
+@hero-height-mobile: ~"clamp(30rem, calc(var(--dynamic-viewport-height) * 0.72), 44rem)";
+@hero-height-short: ~"max(24rem, calc(var(--dynamic-viewport-height) - 0.5rem))";
+@content-left: 2rem;
+@content-left-mobile: 1.25rem;
+@content-bottom: (@row-overlap + 3rem);
+@content-bottom-mobile: (@row-overlap + 3rem);
+@pager-bottom-mobile: (@row-overlap + 0.25rem);
+@short-viewport: ~"only screen and (max-height: @{phone-landscape-size})";
+// Below this the thumbnails would touch the text, so they turn into bars.
+@bars: ~"only screen and (max-width: @{xsmall})";
+
+// Also read by the Spotlight settings.
+@media-ink: var(--foreground-color-primary);
+@media-text-secondary: ~"color-mix(in srgb, var(--foreground-color-primary) 80%, transparent)";
+@media-surface: ~"color-mix(in srgb, var(--foreground-color-primary) 10%, transparent)";
+@media-surface-strong: ~"color-mix(in srgb, var(--foreground-color-primary) 24%, transparent)";
+@media-pill-background: var(--overlay-background-color);

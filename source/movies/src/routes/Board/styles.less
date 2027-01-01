@@ -1,0 +1,183 @@
+// Copyright (C) 2017-2024 Smart code 203358507
+
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '~stremio/glass/glass.less';
+@import (reference) './Spotlight/variables.less';
+
+:import('~stremio/components/MainNavBars/MainNavBars.less') {
+    nav-content-container: nav-content-container;
+}
+
+.board-container {
+    --row-inset: 1.4rem;
+    width: 100%;
+    height: calc(100% - var(--safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+
+    .board-content-container {
+        flex: 1;
+        align-self: stretch;
+
+        &.with-spotlight {
+            // Keeps the bar readable once rows run under it.
+            &::after {
+                content: '';
+                position: absolute;
+                top: 0;
+                right: 0;
+                left: 0;
+                z-index: 1;
+                height: calc(@nav-size + 1.5rem);
+                background: linear-gradient(180deg, var(--background-color-primary) 62%, transparent);
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.2s;
+            }
+
+            &.scrolled::after {
+                opacity: 1;
+            }
+
+            .nav-content-container {
+                top: 0;
+            }
+
+            .board-content {
+                scroll-padding-top: @nav-size;
+            }
+
+            .board-spotlight + .board-row {
+                position: relative;
+                z-index: 1;
+                margin-top: -@row-overlap;
+            }
+        }
+    }
+
+    .board-content {
+        height: 100%;
+        width: 100%;
+        padding-bottom: calc(var(--floating-nav-clearance, 0rem) + 1rem);
+        overflow-y: auto;
+
+        .board-row {
+            margin-bottom: 1rem;
+            content-visibility: auto;
+            contain-intrinsic-size: auto 22rem;
+        }
+
+        .edit-button {
+            .glass-focus();
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 50%;
+            color: @glass-text-3;
+
+            &:hover, &:focus-visible {
+                color: #fff;
+                background-color: @glass-hover;
+            }
+
+            .icon {
+                width: 1.05rem;
+                height: 1.05rem;
+                color: currentColor;
+            }
+        }
+
+        .pick-row {
+            contain-intrinsic-size: none;
+            content-visibility: visible;
+            display: flex;
+            // In line with the titles of the rows.
+            padding: 0 calc(var(--row-inset) + 0.5rem);
+            overflow: visible;
+
+            .pick {
+                .glass();
+                .glass-focus();
+                display: flex;
+                align-items: center;
+                gap: 0.8rem;
+                height: 3.4rem;
+                padding: 0 0.5rem 0 1.2rem;
+                border-radius: 3.4rem;
+
+                .icon {
+                    flex: none;
+                    width: 1.4rem;
+                    height: 1.4rem;
+                    color: @glass-text-2;
+                }
+
+                .question {
+                    font-weight: 600;
+                    color: @glass-text-2;
+                }
+
+                .answer {
+                    margin-left: 0.4rem;
+                    padding: 0.55rem 1.1rem;
+                    border-radius: 2rem;
+                    font-weight: 600;
+                    color: #fff;
+                    background-color: @glass-hover;
+                }
+
+                &:hover .answer, &:focus-visible .answer {
+                    background-color: rgba(255, 255, 255, 0.22);
+                }
+            }
+        }
+
+        .continue-watching-row {
+            --landscape-per-row: 5.25;
+
+            @media only screen and (max-width: @normal) {
+                --landscape-per-row: 4.75;
+            }
+
+            @media only screen and (max-width: @medium) {
+                --landscape-per-row: 4.25;
+            }
+
+            @media only screen and (max-width: @small) {
+                --landscape-per-row: 3.5;
+            }
+
+            @media only screen and (max-width: @xxsmall) {
+                --landscape-per-row: 2.5;
+            }
+
+            @media only screen and (max-width: @minimum) {
+                --landscape-basis-phone: 72%;
+            }
+        }
+    }
+
+    .board-warning-container {
+        position: absolute;
+        right: calc(var(--safe-area-inset-right) + 1.5rem);
+        bottom: calc(var(--safe-area-inset-bottom) + 1.5rem);
+        z-index: 2;
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .board-container {
+        --row-inset: 0.6rem;
+        position: relative;
+        z-index: 0;
+
+        .board-warning-container {
+            right: 1rem;
+            bottom: calc(var(--floating-nav-clearance, 0rem) + var(--safe-area-inset-bottom));
+            left: 1rem;
+        }
+    }
+}

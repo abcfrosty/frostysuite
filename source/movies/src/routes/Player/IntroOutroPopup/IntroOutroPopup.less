@@ -1,0 +1,33 @@
+// Copyright (C) 2017-2024 Smart code 203358507
+
+@import (reference) '~stremio/glass/glass.less';
+
+.intro-outro-popup {
+    display: flex;
+    gap: 0.5rem;
+    overflow: visible;
+}
+
+.intro-outro-button {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 3.25rem;
+    padding: 0 1.25rem;
+    border-radius: 999px;
+    font-weight: 600;
+    color: var(--foreground-color-primary);
+    .glass();
+
+    &:hover, &:focus-visible {
+        background-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .icon {
+        width: 1.4rem;
+        height: 1.4rem;
+        margin-right: 0.6rem;
+        fill: var(--foreground-color-primary);
+    }
+}

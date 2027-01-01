@@ -1,0 +1,53 @@
+@import (reference) '~stremio/glass/glass.less';
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.place {
+    position: relative;
+    flex: none;
+    overflow: visible;
+}
+
+.grip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 50%;
+    color: var(--player-foreground-color);
+    cursor: ns-resize;
+    touch-action: none;
+    transition: background-color 0.12s ease;
+    .glass-focus();
+
+    svg {
+        width: 1.4rem;
+        height: 1.4rem;
+    }
+
+    &:hover, &.pulling {
+        background-color: @glass-hover;
+    }
+}
+
+.tip {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 2.1rem);
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--accent-foreground-color);
+    background-color: var(--accent-background-color);
+    pointer-events: none;
+}
+
+// On a phone the bar is as wide as the screen already.
+@media only screen and (max-width: @minimum) {
+    .place {
+        display: none;
+    }
+}

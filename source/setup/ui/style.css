@@ -1,0 +1,92 @@
+@font-face { font-family: Jakarta; src: url(PlusJakartaSans.ttf); font-weight: 200 800; font-display: block; }
+:root {
+  --bg: #08090b; --text: rgba(255,255,255,.94); --soft: rgba(255,255,255,.66); --faint: rgba(255,255,255,.5);
+  --accent: #9adcff; --ink: #0a0b0d; --fill: rgba(255,255,255,.07); --good: #5be3a4; --bad: #ffb09a;
+  --edge: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -1px 0 rgba(255,255,255,.05);
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+/* Soft light painted once. Nothing moves while the window just stands there. */
+body {
+  display: flex; flex-direction: column; overflow: hidden; color: var(--text); font: 500 14.5px/1.5 Jakarta, 'Segoe UI', sans-serif; user-select: none; cursor: default;
+  background: radial-gradient(720px 420px at 50% -12%, rgba(120,170,255,.2), transparent 70%), radial-gradient(700px 300px at 50% 112%, rgba(60,120,200,.16), transparent 70%), var(--bg);
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2 { font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
+svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.glass { background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.035)), rgba(14,16,20,.42); box-shadow: var(--edge), 0 16px 40px rgba(0,0,0,.3); }
+
+header { display: flex; align-items: center; gap: 10px; padding: 14px 14px 0 22px; font-size: 14px; }
+header img { width: 20px; height: 20px; } header b { flex: 1; font-weight: 600; color: var(--soft); }
+.round { width: 34px; height: 34px; border-radius: 99px; display: grid; place-items: center; color: var(--soft); transition: background .15s, color .15s; }
+.round svg { width: 17px; } .round:hover { background: rgba(255,255,255,.12); color: var(--text); }
+
+main { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 28px 18px; text-align: center; }
+main::-webkit-scrollbar { width: 10px; } main::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border-radius: 9px; border: 3px solid transparent; background-clip: content-box; }
+h1 { font-size: 40px; font-weight: 800; letter-spacing: -.04em; }
+#lead { color: var(--soft); font-size: 15.5px; margin: 4px 0 20px; }
+#news { width: fit-content; max-width: 100%; margin: -6px auto 16px; padding: 10px 16px; border-radius: 14px; background: var(--fill); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); color: var(--soft); font-size: 13.5px; } #news.bad { color: var(--bad); }
+
+#apps { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+/* A tile of dark glass. Its own light falls in from above, a second one follows the mouse. */
+.card {
+  --tint: #9adcff; --x: 50%; --y: 0px; position: relative; isolation: isolate; overflow: hidden; width: 316px; border-radius: 30px; padding: 20px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 350px;
+  background: radial-gradient(260px 210px at 50% 25%, color-mix(in srgb, var(--tint) 26%, transparent), transparent 72%), linear-gradient(180deg, rgba(255,255,255,.085), rgba(255,255,255,.025)), #0d0f14;
+  box-shadow: var(--edge), 0 24px 50px rgba(0,0,0,.42); transition: box-shadow .25s, filter .25s, transform .35s var(--ease); animation: rise .5s var(--ease) backwards;
+}
+.card:nth-child(2) { animation-delay: .05s; } .card:nth-child(n+3) { animation-delay: .1s; }
+/* Drawn anew it does not come in again. */
+.still .card { animation: none; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+.card::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .25s; background: radial-gradient(220px 220px at var(--x) var(--y), color-mix(in srgb, var(--tint) 30%, transparent), transparent 70%); }
+.card:hover::before { opacity: 1; }
+.pick #apps { margin-top: 34px; } .pick .card { cursor: pointer; } .pick .card.off, .pick .card.done { cursor: default; } .pick .card:not(.off):not(.done):active { transform: scale(.985); }
+.pick .card:not(.on):not(.at):not(.done) { filter: saturate(.35) brightness(.78); } .pick .card:not(.on):not(.off):hover { filter: saturate(.8) brightness(.95); }
+.card.on { box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 75%, white 10%), 0 24px 60px color-mix(in srgb, var(--tint) 20%, rgba(0,0,0,.4)); }
+
+.stage { position: relative; width: 128px; height: 128px; flex: none; margin: 4px 0 2px; }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; } .under { filter: drop-shadow(0 16px 18px rgba(0,0,0,.5)); }
+/* At home there are buttons below, and everything still fits without scrolling. */
+#apps:not(.pick) .stage { width: 88px; height: 88px; margin-top: 0; } #apps:not(.pick) .card { padding: 16px 22px 18px; gap: 10px; }
+.stage .over { opacity: 0; } .light { position: absolute; left: 10%; right: 10%; bottom: -10px; height: 22px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 65%, transparent), transparent); }
+.filling .under, .empty .under { filter: grayscale(1) brightness(.42); } .filling .over { opacity: 1; clip-path: inset(calc((1 - var(--full, 0)) * 100%) 0 0 0); transition: clip-path .25s linear; }
+.empty .light { opacity: .2; } .landed { animation: land .6s var(--ease); } .landed .light { animation: flash .9s ease-out; }
+@keyframes land { 0% { transform: scale(.86); } 45% { transform: scale(1.08); } } @keyframes flash { 0% { transform: scale(2.2, 5); opacity: 1; } }
+
+.card h2 { font-size: 24px; } .card .line { color: var(--soft); margin-top: 6px; text-wrap: balance; }
+.card .fact { color: var(--faint); font-size: 13px; margin-top: 7px; }
+.card .more { font-size: 13px; line-height: 1.4; color: var(--soft); text-wrap: balance; } .card .more.bad { color: var(--bad); }
+.card .need { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; line-height: 1.4; color: var(--soft); }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: auto; }
+.choice { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 5px; border-radius: 99px; font-size: 12.5px; white-space: nowrap; color: var(--soft); background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); transition: background .15s, color .15s, transform .15s var(--ease); }
+.choice:hover { background: rgba(255,255,255,.13); color: var(--text); } .choice:active { transform: scale(.96); } .choice:disabled { opacity: .7; }
+.card .choice .box { position: static; width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.26); color: transparent; visibility: visible; } .card .choice .box svg { width: 11px; }
+.choice.yes { color: var(--text); background: color-mix(in srgb, var(--tint) 20%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 0 0 1px color-mix(in srgb, var(--tint) 38%, transparent); } .card .choice.yes .box { background: var(--tint); box-shadow: none; color: #fff; }
+.row { display: flex; gap: 8px; align-items: center; } .card .row { padding-top: 4px; justify-content: center; }
+
+.box, .tick i { flex: none; width: 24px; height: 24px; border-radius: 8px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.26); display: grid; place-items: center; color: transparent; transition: background .15s; }
+.card input, .tick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.card .box { position: absolute; top: 18px; right: 18px; width: 28px; height: 28px; border-radius: 50%; }
+.on .box, .done .box, .tick input:checked + i { background: var(--accent); box-shadow: none; color: var(--ink); } .off .box { visibility: hidden; }
+.box svg { width: 15px; stroke-width: 3; } .card .row .main, .card .row .quiet { padding: 9px 18px; } .card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tick { position: relative; display: inline-flex; align-items: center; gap: 10px; color: var(--soft); cursor: pointer; font-size: 14px; } .tick i { width: 20px; height: 20px; border-radius: 6px; }
+.tick i::after { content: ''; width: 9px; height: 5px; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: translateY(-1px) rotate(-45deg); } .tick input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.main, .quiet { border-radius: 99px; padding: 9px 20px; font-weight: 600; white-space: nowrap; transition: background .15s, transform .15s var(--ease), opacity .15s; }
+.main { background: var(--accent); color: var(--ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); } .main:hover { background: #b8e7ff; }
+.quiet { background: rgba(255,255,255,.09); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); } .quiet:hover { background: rgba(255,255,255,.16); }
+.main:active, .quiet:active { transform: scale(.97); } button:disabled { opacity: .4; pointer-events: none; }
+.big { padding: 12px 34px; font-size: 16px; } .text { color: var(--soft); font-size: 13.5px; text-decoration: underline; text-decoration-color: rgba(255,255,255,.25); text-underline-offset: 3px; } .text:hover { color: var(--text); }
+
+footer { margin: 0 24px 24px; border-radius: 99px; padding: 10px 12px 10px 26px; } #foot { display: flex; align-items: center; gap: 18px; min-height: 46px; }
+#foot .grow { flex: 1; min-width: 0; } #foot small { color: var(--faint); font-size: 13px; }
+.work { flex: 1; min-width: 0; } .work p { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; } .work p span:last-child { color: var(--soft); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; border-radius: 9px; background: rgba(255,255,255,.1); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); }
+.bar i { display: block; height: 100%; width: 100%; border-radius: 9px; background: linear-gradient(90deg, #6bbdff, var(--accent)); transform-origin: left; transition: transform .25s linear; }
+
+#ask { margin: auto; border: 0; border-radius: 26px; padding: 28px; width: 420px; color: var(--text); background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.04)), rgba(20,22,28,.97); } #ask::backdrop { background: rgba(4,5,8,.62); }
+dialog h2 { font-size: 22px; } dialog p { color: var(--soft); margin: 10px 0 18px; } dialog .tick { margin-bottom: 20px; } dialog .row { justify-content: flex-end; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

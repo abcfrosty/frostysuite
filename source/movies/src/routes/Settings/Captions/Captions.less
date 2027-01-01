@@ -1,0 +1,57 @@
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.style {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow: visible;
+}
+
+// Stays in view while the controls scroll by underneath, so it needs a solid back.
+.pinned {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    margin: -1.25rem -1.25rem 0;
+    padding: 1.25rem 1.25rem 0.75rem;
+    border-radius: 1.25rem 1.25rem 0 0;
+    background-color: color-mix(in srgb, var(--background-color-secondary) 93%, #fff);
+}
+
+.preview {
+    width: 100%;
+    max-width: 30rem;
+}
+
+// Side by side the picture needs no back: nothing runs under it.
+@media only screen and (min-width: (@xsmall + 1px)) {
+    .style {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 2rem;
+    }
+
+    .pinned {
+        align-self: start;
+        margin: 0;
+        padding: 0;
+        background: none;
+    }
+
+    .preview {
+        max-width: none;
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .pinned {
+        margin: -1rem -1rem 0;
+        padding: 1rem 1rem 0.75rem;
+    }
+
+    .preview {
+        max-width: 20rem;
+    }
+}

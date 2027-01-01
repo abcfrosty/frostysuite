@@ -1,0 +1,188 @@
+// Copyright (C) 2017-2023 Smart code 203358507
+
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '~stremio/glass/glass.less';
+
+:import('~stremio/components/Slider/styles.less') {
+    active-slider-within: active-slider-within;
+}
+
+:import('~stremio/components/BottomSheet/BottomSheet.less') {
+    sheet-open: open;
+    sheet-backdrop: backdrop;
+    sheet-container: container;
+}
+
+:import('./ControlBar/styles.less') {
+    bar-floating: floating;
+}
+
+@subtitles-sheet-height: 56%;
+@bar-gap: 1.25rem;
+// Follows the size somebody gave the bar.
+@bar-height: ~"(6.4rem * var(--bar-size, 1))";
+
+html:not(.active-slider-within) {
+    .player-container.overlayHidden {
+        cursor: none;
+
+        .nav-bar-layer:not(:focus-within), .bar-floating, .menu-layer, .side-drawer-button-layer, .sleep-layer:not(.fading) {
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+}
+
+.player-container {
+    position: relative;
+    z-index: 0;
+
+    // The film lies behind the page here, where the glass can't blur it. More body keeps text readable.
+    &.native {
+        --glass-blur: 0px;
+        --glass-solid: 0.93;
+    }
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+
+    // The fade sits on the glass itself: on a parent it would switch the blur off half way.
+    .nav-bar-layer, .bar-floating, .side-drawer-button-layer, .sleep-layer {
+        transition: opacity 0.2s ease;
+    }
+
+    .layer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 0;
+
+        &.video-layer.raised {
+            bottom: @subtitles-sheet-height;
+        }
+
+        &.buffering-layer, &.error-layer {
+            background: transparent;
+        }
+
+        &.background-layer {
+            .image {
+                width: var(--dynamic-viewport-width);
+                height: var(--dynamic-viewport-height);
+                object-fit: cover;
+                opacity: 0.6;
+            }
+        }
+
+        &.nav-bar-layer {
+            left: var(--safe-area-inset-left);
+            right: var(--safe-area-inset-right);
+            bottom: initial;
+            overflow: visible;
+        }
+
+        &.side-drawer-button-layer {
+            position: fixed;
+            top: 50%;
+            right: calc(var(--safe-area-inset-right) - 0.5rem);
+            left: initial;
+            bottom: initial;
+            transform: translateY(-50%);
+
+            &.hidden {
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        &.control-bar-layer {
+            left: var(--safe-area-inset-left);
+            right: var(--safe-area-inset-right);
+            top: initial;
+            overflow: visible;
+        }
+
+        &.indicator-layer {
+            top: 5.5rem;
+            left: 0;
+            right: 0;
+            bottom: initial;
+        }
+
+        // Quietly on the other side of the menus.
+        &.sleep-layer {
+            top: initial;
+            right: initial;
+            left: calc(@bar-gap + var(--safe-area-inset-left));
+            bottom: calc(@bar-height + 0.75rem + var(--safe-area-inset-bottom));
+        }
+
+        &.menu-layer, &.intro-outro-layer {
+            top: initial;
+            left: initial;
+            right: calc(@bar-gap + var(--safe-area-inset-right));
+            bottom: calc(@bar-height + 0.75rem + var(--safe-area-inset-bottom));
+        }
+
+        // At the top, away from the bar: it must not move or be covered while the bar changes.
+        &.menu-layer.size-layer {
+            left: 0;
+            right: 0;
+            top: calc(5rem + var(--safe-area-inset-top));
+            bottom: initial;
+            margin: 0 auto;
+        }
+
+        &.menu-layer {
+            max-height: ~"min(38rem, calc(100% - 6.75rem - 6.75rem * var(--bar-size, 1) - var(--safe-area-inset-bottom)))";
+            max-width: calc(100% - @bar-gap * 2 - var(--safe-area-inset-left) - var(--safe-area-inset-right));
+            border-radius: 1.5rem;
+            overflow: hidden auto;
+            .glass-thick();
+        }
+
+        // Above the middle of its button, and moved over as far as needed to stay on the screen.
+        @supports (justify-self: anchor-center) {
+            &.menu-layer:not(.next-layer):not(.size-layer) {
+                position-anchor: --menu-button;
+                left: calc(@bar-gap + var(--safe-area-inset-left));
+                right: calc(@bar-gap + var(--safe-area-inset-right));
+                justify-self: anchor-center;
+            }
+        }
+
+        &.side-drawer-layer {
+            right: 0;
+            left: initial;
+            bottom: initial;
+        }
+    }
+}
+
+.subtitles-sheet {
+    &.sheet-open .sheet-backdrop {
+        opacity: 0;
+    }
+
+    .sheet-container {
+        height: @subtitles-sheet-height;
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .player-container .layer {
+        &.sleep-layer {
+            left: calc(0.75rem + var(--safe-area-inset-left));
+        }
+
+        &.menu-layer, &.intro-outro-layer {
+            right: calc(0.75rem + var(--safe-area-inset-right));
+        }
+
+        &.menu-layer {
+            max-width: calc(100% - 1.5rem);
+        }
+    }
+}

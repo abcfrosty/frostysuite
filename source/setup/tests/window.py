@@ -1,0 +1,156 @@
+"""Drives the real window by mouse and takes pictures of it. Run it only on a desktop nobody sees:
+
+powershell -File tests/hidden.ps1 (see there). Words: folder for the pictures, a finished out/<tag> folder."""
+
+import base64, ctypes, json, os, pathlib, shutil, subprocess, sys, time, urllib.request, winreg
+
+import websocket
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); from stand_in import GitHub; from made import fake
+
+HERE = pathlib.Path(__file__).parent; QUIET = 0x08000000; base = (HERE.parent / 'test-run-window').resolve(); pictures = pathlib.Path(sys.argv[1]).resolve(); made = pathlib.Path(sys.argv[2]).resolve()
+
+shutil.rmtree(base, ignore_errors=True); (base / 'Downloads').mkdir(parents=True); pictures.mkdir(exist_ok=True)
+
+root = base / 'Programs/Frostysuite'; hub = GitHub(); KEY = f'FrostysuiteTest-{os.getpid()}'; user = ctypes.windll.user32; bad = []; trouble = []
+
+env = {**os.environ, 'FROSTY_SETUP_BASE': str(base), 'FROSTY_SETUP_KEY': KEY, 'FROSTY_SETUP_PORT': '47952', 'FROSTY_SETUP_SERVER': hub.address, 'APPDATA': str(base / 'appdata'), 'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS': '--remote-debugging-port=47953'}
+
+shutil.copy(fake(base), base / 'fake.exe')
+
+def check(name, good, seen=''): print(('ok    ' if good else 'WRONG ') + name + ('' if good else f'   {seen}'), flush=True); good or bad.append(name)
+
+def until(test, most=20):
+
+    end = time.time() + most
+
+    while time.time() < end:
+
+        try:
+
+            if value := test(): return value
+
+        except Exception: pass
+
+        time.sleep(.05)
+
+class Window:
+
+    def __init__(self, exe, *words):
+
+        began = time.time(); self.process = subprocess.Popen([str(exe), *words], env=env, creationflags=QUIET, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); self.connect(began)
+
+    def connect(self, began):
+
+        until(lambda: user.IsWindowVisible(user.FindWindowW('FrostysuiteWindow', None))); self.shown = time.time() - began
+
+        page = until(lambda: [p for p in json.load(urllib.request.urlopen('http://127.0.0.1:47953/json', timeout=2)) if p['type'] == 'page'][0])
+
+        self.socket = websocket.create_connection(page['webSocketDebuggerUrl'], suppress_origin=True, timeout=20); self.count = 0; self.tell('Runtime.enable'); self.tell('Log.enable')
+
+    def tell(self, method, **words):
+
+        self.count += 1; self.socket.send(json.dumps({'id': self.count, 'method': method, 'params': words}))
+
+        while True:
+
+            answer = json.loads(self.socket.recv())
+
+            if answer.get('method') == 'Runtime.exceptionThrown' or (answer.get('method') == 'Log.entryAdded' and answer['params']['entry']['level'] == 'error'): trouble.append(json.dumps(answer['params'])[:300])
+
+            if answer.get('id') == self.count: return answer.get('result', answer)
+
+    def js(self, text): return self.tell('Runtime.evaluate', expression=text, awaitPromise=True, returnByValue=True)['result'].get('value')
+
+    def words(self): return self.js('document.body.innerText')
+
+    def click(self, what):  # by the words on it, with a real mouse press at its middle
+
+        spot = until(lambda: self.js(f"(()=>{{const l=[...document.querySelectorAll('button,label,input')].filter(n=>(n.innerText||n.ariaLabel||'').trim().startsWith({json.dumps(what)})&&!n.disabled&&n.offsetParent!==null&&(!document.querySelector('dialog[open]')||n.closest('dialog')));l[0]?.scrollIntoView({{block:'nearest'}});const r=l[0]?.getBoundingClientRect();return r&&[r.x+r.width/2,r.y+Math.min(r.height/2,60)]}})()"), 6)
+
+        if not spot: raise SystemExit(f'nothing to click: {what}\n{self.words()}')
+
+        for kind in ('mousePressed', 'mouseReleased'): self.tell('Input.dispatchMouseEvent', type=kind, x=spot[0], y=spot[1], button='left', clickCount=1)
+
+    def press(self, name):  # by its name, for buttons several apps have
+        spot = until(lambda: self.js(f"(()=>{{const b=[...document.querySelectorAll('button')].find(b=>b.ariaLabel==={json.dumps(name)}&&!b.disabled);if(!b)return null;b.scrollIntoView({{block:'nearest'}});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}})()"), 8)
+        if not spot: raise SystemExit(f'nothing to press: {name}\n{self.words()}')
+        for kind in ('mousePressed', 'mouseReleased'): self.tell('Input.dispatchMouseEvent', type=kind, x=spot[0], y=spot[1], button='left', clickCount=1)
+
+    def picture(self, name): time.sleep(.35); (pictures / name).write_bytes(base64.b64decode(self.tell('Page.captureScreenshot', format='png')['data']))
+
+    def until(self, text, most=20): return until(lambda: text in self.words(), most)
+
+def stremio(): (base / 'Programs/Stremio').mkdir(parents=True); shutil.copy(base / 'fake.exe', base / 'Programs/Stremio/stremio-shell-ng.exe')
+
+w = None
+
+try:
+
+    clip = (base / 'fake.exe').read_bytes(); clip += b'\0' * (15894528 - len(clip)); part = ('2.0.2', 'Clipper.exe', clip)
+
+    start = base / 'Downloads/Frostysuite.exe'; shutil.copy(HERE.parent / 'target/debug/Frostysuite.exe', start)
+
+    (base / 'Games').mkdir(); env['FROSTY_SETUP_PICK'] = str(base / 'Games'); w = Window(start); del env['FROSTY_SETUP_PICK']; print(f'      window after {w.shown:.2f} s'); check('not out yet, said calmly', w.until('Not available yet'), w.words()); check('Stremio is missing, said plainly', 'free Stremio app' in w.words() and 'Get Stremio' in w.words()); w.picture('test-not-yet.png'); check('goes into the usual folder', 'Goes into your programs' in w.words()); w.click('Change'); check('or into a picked one', w.until('Games \u203a Frostysuite'), w.words())
+
+    check('nothing is installed by only looking', not (root / 'Frostysuite.exe').exists()); w.click('Close'); check('closes', until(lambda: w.process.poll() is not None))
+
+    # From here on there is a release
+
+    pack, suite = (made / 'Movies.pack').read_bytes(), (HERE.parent / 'target/debug/Frostysuite.exe').read_bytes()
+
+    hub.release('a1', {'suite': ('1.0.0', 'Frostysuite.exe', suite), 'movies': ('1.0.0', 'Movies.pack', pack), 'clipper': part}); stremio()
+
+    w = Window(start); print(f'      window after {w.shown:.2f} s'); w.until('34 MB'); w.picture('1-pick.png')
+
+    if '--film' in sys.argv:  # a moving picture of a whole install, for the page on GitHub
+        frames, begin = [], time.time(); hub.trouble = {'slow': .0045}; pressed = end = None
+        while (now := time.time() - begin) < 40 and (not end or now < end + 1.8):
+            frames.append((now, base64.b64decode(w.tell('Page.captureScreenshot', format='jpeg', quality=94)['data'])))
+            if not pressed and now > 1: w.click('Install'); pressed = now
+            if pressed and not end and now > pressed + 1 and 'Your apps' in w.words() and not w.js("document.querySelector('.filling,.empty')!==null"): end = now
+        folder = pictures / 'film'; folder.mkdir(exist_ok=True); listed = []
+        for n, (at, data) in enumerate(frames): (folder / f'{n:04}.jpg').write_bytes(data); listed.append(f"file '{n:04}.jpg'\nduration {max(.001, (frames[n + 1][0] if n + 1 < len(frames) else at + 1) - at):.4f}")
+        (folder / 'list.txt').write_text('\n'.join(listed)); print(len(frames), 'pictures in', round(frames[-1][0], 1), 's'); raise SystemExit
+    on = lambda app: w.js(f"[...document.querySelectorAll('.choice.yes')].map(b=>b.ariaLabel).filter(t=>t.startsWith('{app}')).map(t=>t.split(': ')[1]).join()")
+    check('the choices start out sensible', on('Movies') == 'Start menu,Desktop' and on('Clipper') == 'Start menu,Desktop,Auto start', (on('Movies'), on('Clipper'))); check('OBS is missing for Clipper, said plainly', 'Get OBS Studio' in w.words())
+    w.press('Clipper: Desktop'); w.press('Clipper: Auto start'); check('a choice can be changed without unticking the app', on('Clipper') == 'Start menu' and w.js("document.querySelectorAll('.card.on').length") == 2, on('Clipper'))
+    w.click('Clipper'); check('one app can be left out', w.js("document.querySelectorAll('.card.on').length") == 1); w.click('Clipper')
+
+    hub.trouble = {'slow': .012}; w.click('Install'); w.until('Downloading Movies'); time.sleep(3); w.picture('2-installing.png'); w.click('Stop'); check('Stop stops', w.until('Stopped.'), w.words()); check('and nothing half is left', not (root / 'movies').exists() and not list((root / '.frostysuite/new').glob('*.half')))
+
+    hub.trouble = {}; w.click('Add'); w.until('Remove'); check('Movies is added afterwards', until(lambda: (root / 'movies/app/index.html').exists() and 'Version 1.0.0' in w.words(), 40), w.words())
+
+    w.click('Add'); check('Clipper started its own setup', until(lambda: (base / 'Programs/Clipper/Clipper.exe').exists())); w.tell('Page.reload'); time.sleep(.6); check('and is shown as installed', w.until('Version 2.0.2'), w.words())
+
+    # Update, from the installed one
+
+    w.click('Close'); until(lambda: w.process.poll() is not None); hub.release('a2', {'suite': ('1.0.0', 'Frostysuite.exe', suite, 'a1'), 'movies': ('1.1.0', 'Movies.pack', pack), 'clipper': (*part, 'a1')})
+
+    w = Window(start); print(f'      window after {w.shown:.2f} s (download hands over to the installed one)'); check('the download handed over', until(lambda: w.process.poll() is not None)); check('an update is shown', w.until('1.1.0 is ready'), w.words()); w.picture('3-home.png')
+
+    again = subprocess.Popen([str(root / 'Frostysuite.exe'), '--uninstall'], env=env, creationflags=QUIET); check('a second start ends by itself', until(lambda: again.poll() is not None))
+
+    w.js("dispatchEvent(new Event('focus'))"); check('and asks in the open window', w.until('Remove Frostysuite?'), w.words()); w.picture('4-remove.png'); w.click('Keep it'); w.click('Update'); check('updated', w.until('Version 1.1.0', 40), w.words()); check('up to date', w.until('Everything is up to date'), w.words()); w.picture('test-home.png')
+
+    (root / 'movies/movies.ico').unlink(); w.js("dispatchEvent(new Event('focus'))"); check('missing files are noticed', w.until('Files of Movies are missing'), w.words()); w.picture('test-repair.png'); w.click('Repair'); check('and repaired', until(lambda: (root / 'movies/movies.ico').exists() and 'Everything is up to date' in w.words() and 'missing' not in w.words(), 40), w.words()); w.picture('test-home.png')
+
+    check('no military time', not __import__('re').search(r'\b(1[3-9]|2[0-3]):\d\d', w.words())); check('nothing went wrong in the page', not trouble, trouble)
+
+    w.click('Remove Frostysuite'); w.click('Remove'); check('gone', w.until('Frostysuite is gone'), w.words()); w.click('Close'); gone = until(lambda: not root.exists(), 40); check('and nothing is left of it', gone, list(root.rglob('*'))[:9] if root.exists() else '')
+    if not gone: print('window process', w.process.poll()); print(subprocess.run(['powershell', '-NoProfile', '-c', "Get-CimInstance Win32_Process | ? { $_.CommandLine -match 'test-run-window|Frostysuite-end' } | % { '' + $_.ProcessId + ' ' + $_.ParentProcessId + ' ' + $_.Name + ' ' + $_.CommandLine.Substring(0, [Math]::Min(220, $_.CommandLine.Length)) }"], capture_output=True, text=True, creationflags=QUIET).stdout); print([p.name for p in base.iterdir()]); print((base / 'end.txt').read_text() if (base / 'end.txt').exists() else 'no word from the last helper')
+
+except SystemExit as error: check('clicking', False, error)
+
+finally:
+
+    subprocess.run(['powershell', '-NoProfile', '-c', f"Get-CimInstance Win32_Process | ? ExecutablePath -like '{base}\\*' | %{{Stop-Process -Id $_.ProcessId -Force}}"], creationflags=QUIET)
+
+    try: winreg.DeleteKey(winreg.HKEY_CURRENT_USER, 'Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\' + KEY)
+
+    except OSError: pass
+
+    time.sleep(2); shutil.rmtree(base, ignore_errors=True)
+
+print('ALL GOOD' if not bad else f'{len(bad)} WRONG: {bad}')
+

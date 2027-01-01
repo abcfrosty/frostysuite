@@ -1,0 +1,92 @@
+@import (reference) '~stremio/glass/menu.less';
+
+@keyframes audio-track-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes audio-track-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+.audio-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 25rem;
+    padding: 0.9rem;
+
+    .list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        overflow: visible;
+
+        &.single {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .option {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.15rem;
+        min-width: 0;
+        height: 3.75rem;
+        padding: 0 1rem;
+        border-radius: 1.1rem;
+        color: @glass-text-2;
+        .glass-fill();
+        .glass-focus();
+
+        &:hover {
+            background-color: @glass-hover;
+        }
+
+        &:global(.selected) {
+            .menu-on();
+
+            .lang, .label {
+                color: inherit;
+            }
+        }
+
+        .lang, .label {
+            max-width: 100%;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .lang {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--foreground-color-primary);
+        }
+
+        .label {
+            font-size: 0.8rem;
+
+            &:empty {
+                display: none;
+            }
+        }
+
+        &[aria-busy='true']::after {
+            content: '';
+            position: absolute;
+            top: 0.6rem;
+            right: 0.7rem;
+            width: 0.9rem;
+            height: 0.9rem;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            animation: audio-track-spin 1s linear infinite, audio-track-appear 0s 0.3s backwards;
+        }
+    }
+}

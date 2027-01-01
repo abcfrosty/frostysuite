@@ -1,0 +1,107 @@
+// Copyright (C) 2017-2023 Smart code 203358507
+
+@import (reference) '~stremio/glass/glass.less';
+
+@audio-boost-background: linear-gradient(to right,
+    var(--foreground-color-primary) 0%,
+    var(--foreground-color-primary) 50%,
+    var(--warning-color) 75%,
+    var(--danger-color) 100%) !important;
+
+html.active-slider-within {
+    cursor: grabbing;
+}
+
+// Positions are transforms only: a moving slider never makes the page lay itself out again.
+.slider-container {
+    --track-size: 0.35rem;
+    --thumb-size: 1.1rem;
+
+    position: relative;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    min-height: 1.75rem;
+    overflow: visible;
+    cursor: pointer;
+    touch-action: none;
+    border-radius: 0.5rem;
+    .glass-focus();
+
+    &:global(.disabled) {
+        pointer-events: none;
+        opacity: 0.4;
+    }
+
+    .bar {
+        position: relative;
+        width: 100%;
+        height: var(--track-size);
+        border-radius: var(--track-size);
+        overflow: hidden;
+    }
+
+    .track, .track-before, .fill, .track-after {
+        position: absolute;
+        inset: 0;
+    }
+
+    .track {
+        background-color: rgba(255, 255, 255, 0.18);
+
+        &.audio-boost {
+            opacity: 0.3;
+            background: @audio-boost-background;
+        }
+    }
+
+    .track-before {
+        border-radius: var(--track-size);
+        background-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .fill {
+        border-radius: var(--track-size);
+        overflow: hidden;
+    }
+
+    .track-after {
+        background-color: var(--accent-background-color);
+
+        &.audio-boost {
+            background: @audio-boost-background;
+        }
+    }
+
+    .intro, .outro {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background-color: var(--notice-color);
+        opacity: 0.45;
+    }
+
+    .thumb-layer {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    .thumb {
+        flex: none;
+        width: var(--thumb-size);
+        height: var(--thumb-size);
+        margin-left: calc(var(--thumb-size) / -2);
+        border-radius: 100%;
+        background-color: #ffffff;
+        box-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.45);
+        transition: transform 0.15s @glass-ease;
+    }
+
+    &:hover .thumb, &:global(.active) .thumb {
+        transform: scale(1.15);
+    }
+}

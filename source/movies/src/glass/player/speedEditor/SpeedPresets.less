@@ -1,0 +1,65 @@
+@import (reference) '~stremio/glass/menu.less';
+
+// One row: the speeds, and the signs that change them.
+.speed-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    overflow: visible;
+
+    .preset {
+        flex: 1 0 auto;
+        min-width: 3rem;
+        max-width: 7rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        height: 2.5rem;
+        padding: 0 0.3rem;
+        border-radius: 999px;
+        font-size: 0.92rem;
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--foreground-color-primary);
+        .glass-fill();
+        .glass-focus();
+
+        &:hover {
+            background-color: @glass-hover;
+        }
+
+        &.selected {
+            .menu-on();
+        }
+
+        svg {
+            width: 0.95rem;
+            height: 0.95rem;
+            color: @glass-text-2;
+        }
+    }
+
+    .tool {
+        .menu-tool();
+        width: 2.5rem;
+        height: 2.5rem;
+        color: @glass-text-2;
+
+        svg {
+            .menu-tool-sign();
+            width: 1.1rem;
+            height: 1.1rem;
+        }
+
+        &.on {
+            .menu-on();
+        }
+
+        &:global(.disabled) {
+            // Still tells what it is for when it is pointed at.
+            pointer-events: auto;
+            cursor: default;
+        }
+    }
+}

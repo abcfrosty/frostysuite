@@ -1,0 +1,155 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+@import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '../glass.less';
+
+.views {
+    flex: none;
+    display: flex;
+    padding: 0.1875rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.06);
+
+    .view {
+        .glass-focus();
+        flex: none;
+        display: flex;
+        align-items: center;
+        height: 1.75rem;
+        padding: 0 0.75rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+        white-space: nowrap;
+        color: @glass-text-2;
+        transition: color 0.15s;
+
+        &:hover {
+            color: #fff;
+        }
+
+        &.selected {
+            color: #fff;
+            background-color: rgba(255, 255, 255, 0.14);
+        }
+    }
+}
+
+.filters {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow: visible;
+}
+
+.chips {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    // As far as the edge of the panel, so that chips that go on leave the screen there.
+    margin: -0.125rem -1.25rem;
+    padding: 0.125rem 1.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.chip {
+    .glass-focus();
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 13rem;
+    height: 2rem;
+    padding: 0 0.8rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.06);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: @glass-text-2;
+    transition: color 0.15s, background-color 0.15s;
+
+    &:hover {
+        color: #fff;
+        background-color: @glass-hover;
+    }
+
+    &.selected {
+        color: var(--action-foreground-color);
+        background-color: var(--action-background-color);
+
+        .count {
+            color: inherit;
+            opacity: 0.6;
+        }
+    }
+
+    &.empty {
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    .label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: inherit;
+    }
+
+    // As wide as a count, so the row barely moves when the add-on answers.
+    .count, .dot {
+        flex: none;
+        min-width: 0.75rem;
+    }
+
+    .count {
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        color: @glass-text-3;
+    }
+
+    .dot {
+        display: grid;
+        place-items: center;
+
+        &::after {
+            content: '';
+            width: 0.375rem;
+            height: 0.375rem;
+            border-radius: 50%;
+            background-color: var(--accent-background-color);
+            animation: source-loading 1s ease-in-out infinite alternate;
+        }
+    }
+}
+
+@keyframes source-loading {
+    from {
+        opacity: 0.25;
+    }
+}
+
+@media @mobile {
+    .chip {
+        height: 2.375rem;
+        padding: 0 0.95rem;
+    }
+
+    .views .view {
+        height: 2.125rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chip .dot::after {
+        animation: none;
+    }
+}

@@ -1,0 +1,46 @@
+// Copyright (C) 2017-2023 Smart code 203358507
+
+@import (reference) '~stremio/glass/glass.less';
+
+@height: 1.7rem;
+@width: 3.2rem;
+@thumb-margin: 0.5rem;
+
+@thumb-size: calc(@height - @thumb-margin);
+
+.toggle-container {
+    position: relative;
+    
+    .toggle {
+        position: relative;
+        width: @width;
+        height: @height;
+        border-radius: @height;
+        background-color: var(--surface-background-color);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+        transition: background-color 0.2s @glass-ease;
+
+        &::before {
+            content: "";
+            position: absolute;
+            height: @thumb-size;
+            width: @thumb-size;
+            top: calc(@thumb-margin / 2);
+            left: calc(@thumb-margin / 2);
+            border-radius: 50%;
+            background-color: var(--foreground-color-primary);
+            transition: transform 0.2s @glass-ease;
+        }
+    }
+
+    &:global(.checked) {
+        .toggle {
+            background-color: var(--accent-background-color);
+
+            &::before {
+                background-color: var(--accent-foreground-color);
+                transform: translateX(calc(@width - @thumb-size - @thumb-margin));
+            }
+        }
+    }
+}

@@ -1,0 +1,64 @@
+@import (reference) '~stremio/glass/menu.less';
+
+.reason {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: @glass-text-2;
+}
+
+.delay-control {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow: visible;
+
+    .line {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        overflow: visible;
+    }
+
+    .step {
+        .menu-tool();
+        font-size: 0.82rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Pressing the number goes back to zero.
+    .value {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        height: 2.75rem;
+        border-radius: 999px;
+        font-size: 1.05rem;
+        font-weight: 600;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        color: var(--foreground-color-primary);
+        .glass-focus();
+
+        &:hover {
+            background-color: @glass-hover;
+        }
+
+        &:global(.disabled) {
+            opacity: 1;
+            // Still tells what it is for when it is pointed at.
+            pointer-events: auto;
+            cursor: default;
+            color: @glass-text-2;
+        }
+
+        svg {
+            flex: none;
+            width: 1.05rem;
+            height: 1.05rem;
+            color: @glass-text-2;
+        }
+    }
+}

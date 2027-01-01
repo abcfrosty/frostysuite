@@ -1,0 +1,167 @@
+// Copyright (C) 2017-2023 Smart code 203358507
+
+@import (reference) '~stremio/glass/glass.less';
+@import (reference) '~stremio/common/screen-sizes.less';
+
+.addon-container {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    gap: 1rem 1.1rem;
+    padding: 1.25rem;
+    border-radius: 1.5rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease-out;
+    .glass-fill();
+    .glass-focus();
+
+    &:hover {
+        background-color: @glass-hover;
+    }
+
+    .logo-container {
+        width: 4rem;
+        height: 4rem;
+        border-radius: 1.1rem;
+        background-color: rgba(255, 255, 255, 0.06);
+
+        .logo, .icon {
+            display: block;
+            width: 100%;
+            height: 100%;
+            padding: 0.5rem;
+            object-fit: contain;
+            object-position: center;
+            color: var(--foreground-color-primary);
+        }
+
+        .icon {
+            padding: 1rem;
+            opacity: 0.6;
+        }
+    }
+
+    .info-container {
+        display: flex;
+        flex-flow: row wrap;
+        align-content: flex-start;
+        align-items: baseline;
+        gap: 0.2rem 0.6rem;
+
+        .name-container {
+            flex: 0 1 auto;
+            max-height: 2.6em;
+            font-size: 1.15rem;
+            font-weight: 600;
+            line-height: 1.3;
+            color: var(--foreground-color-primary);
+        }
+
+        .version-container {
+            flex: none;
+            font-size: 0.85rem;
+            color: @glass-text-3;
+        }
+
+        .types-container {
+            flex: 0 0 100%;
+            font-size: 0.85rem;
+            text-transform: capitalize;
+            color: @glass-text-3;
+        }
+
+        // The whole text is in the details, one click away.
+        .description-container {
+            flex: 0 0 100%;
+            display: -webkit-box;
+            margin-top: 0.25rem;
+            font-size: 0.95rem;
+            line-height: 1.45;
+            color: @glass-text-2;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+        }
+    }
+
+    .buttons-container {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: row-reverse;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        overflow: visible;
+
+        .action-buttons-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            overflow: visible;
+        }
+
+        .install-button-container, .configure-button-container, .uninstall-button-container, .share-button-container {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            height: 2.75rem;
+            padding: 0 1.25rem;
+            border-radius: 2.75rem;
+            color: var(--foreground-color-primary);
+            transition: background-color 0.15s ease-out;
+            .glass-focus();
+
+            .icon {
+                flex: none;
+                width: 1.25rem;
+                height: 1.25rem;
+                color: inherit;
+            }
+
+            .label {
+                font-size: 0.95rem;
+                font-weight: 600;
+                color: inherit;
+            }
+
+            &:hover {
+                background-color: rgba(255, 255, 255, 0.16);
+            }
+        }
+
+        .install-button-container {
+            color: var(--action-foreground-color);
+            background-color: var(--action-background-color);
+
+            &:hover {
+                background-color: var(--action-background-color);
+                filter: brightness(1.12);
+            }
+        }
+
+        .configure-button-container {
+            width: 2.75rem;
+            padding: 0;
+            .glass-fill();
+        }
+
+        .uninstall-button-container {
+            .glass-fill();
+
+            &:hover {
+                color: color-mix(in srgb, var(--danger-color) 60%, #fff);
+            }
+        }
+
+        .share-button-container {
+            margin-left: -0.75rem;
+            padding: 0 0.75rem;
+            color: @glass-text-2;
+
+            &:hover {
+                color: var(--foreground-color-primary);
+            }
+        }
+    }
+}

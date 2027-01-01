@@ -1,0 +1,178 @@
+@import (reference) '~stremio/glass/menu.less';
+
+.editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    overflow: visible;
+
+    .note {
+        padding: 0.65rem 0.9rem;
+        border-radius: 0.875rem;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        color: @glass-text-2;
+        .glass-fill();
+    }
+
+    .presets {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.5rem;
+        overflow: visible;
+    }
+
+    .preset {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        overflow: visible;
+        border-radius: 0.875rem;
+        .glass-focus();
+
+        .sample {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 3.25rem;
+            border-radius: 0.875rem;
+            background: linear-gradient(160deg, #7f9dbb, #a98f7c 55%, #45443c);
+            box-shadow: inset 0 0 0 1px @glass-line;
+        }
+
+        .letters {
+            display: inline-block;
+            padding: 0 0.35em;
+            line-height: 1.4;
+            overflow: visible;
+        }
+
+        .label {
+            font-size: 0.78rem;
+            text-align: center;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            color: @glass-text-2;
+        }
+
+        &:hover .label {
+            color: var(--foreground-color-primary);
+        }
+
+        &.selected {
+            .sample {
+                box-shadow: inset 0 0 0 2px var(--accent-background-color);
+            }
+
+            .label {
+                color: var(--accent-background-color);
+            }
+        }
+    }
+
+    .row {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        min-height: 2rem;
+        overflow: visible;
+
+        &.blocked {
+            opacity: 0.45;
+        }
+    }
+
+    .sign {
+        flex: none;
+        display: flex;
+
+        svg {
+            .menu-tool-sign();
+            color: @glass-text-2;
+        }
+    }
+
+    .control {
+        flex: 1;
+        min-width: 0;
+        overflow: visible;
+    }
+
+    .value {
+        flex: none;
+        width: 2.9rem;
+        font-size: 0.85rem;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        color: @glass-text-2;
+    }
+
+    .reason {
+        font-size: 0.9rem;
+        color: @glass-text-2;
+    }
+
+    .edges {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.4rem;
+        overflow: visible;
+    }
+
+    .edge {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 2.5rem;
+        border-radius: 0.875rem;
+        background: linear-gradient(160deg, #7f9dbb, #a98f7c 55%, #45443c);
+        box-shadow: inset 0 0 0 1px @glass-line;
+        .glass-focus();
+
+        &.selected {
+            box-shadow: inset 0 0 0 2px var(--accent-background-color);
+        }
+    }
+
+    .letters-and-tools {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.35rem;
+        overflow: visible;
+    }
+
+    .font {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        height: 2.2rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        white-space: nowrap;
+        color: @glass-text-2;
+        .glass-fill();
+        .glass-focus();
+
+        svg {
+            width: 1.1rem;
+            height: 1.1rem;
+        }
+
+        &:hover {
+            color: var(--foreground-color-primary);
+            background-color: @glass-hover;
+        }
+
+        &.selected {
+            .menu-on();
+        }
+
+        &:global(.disabled) {
+            opacity: 0.4;
+            // Still tells what it is for when it is pointed at.
+            pointer-events: auto;
+            cursor: default;
+        }
+    }
+}

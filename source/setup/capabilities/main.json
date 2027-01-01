@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "The window may be moved by its top edge. Everything else goes through our own commands.",
+  "windows": ["main"],
+  "permissions": ["core:window:allow-start-dragging"]
+}

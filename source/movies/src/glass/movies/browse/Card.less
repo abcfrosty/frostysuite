@@ -1,0 +1,151 @@
+@import (reference) '../../glass.less';
+
+.card {
+    display: block;
+    min-width: 0;
+    overflow: visible;
+    cursor: pointer;
+
+    .poster {
+        position: relative;
+        aspect-ratio: 2 / 3;
+        border-radius: 0.8rem;
+        background-color: rgba(255, 255, 255, 0.05);
+        transition: transform 0.25s @glass-ease;
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+            pointer-events: none;
+        }
+    }
+
+    .image {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .nameplate {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        padding: 0.75rem;
+        font-weight: 600;
+        text-align: center;
+        color: @glass-text-2;
+    }
+
+    .seen {
+        position: absolute;
+        top: 0.45rem;
+        right: 0.45rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.45rem;
+        height: 1.45rem;
+        border-radius: 50%;
+        color: var(--accent-foreground-color);
+        background-color: var(--accent-background-color);
+
+        .icon {
+            width: 0.8rem;
+            height: 0.8rem;
+            color: currentColor;
+        }
+    }
+
+    // The same small marks as on every other poster.
+    .marks {
+        position: absolute;
+        left: 0.5rem;
+        bottom: 0.5rem;
+        display: flex;
+        gap: 0.3rem;
+    }
+
+    .mark {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        height: 1.5rem;
+        padding: 0 0.45rem;
+        border-radius: 1.5rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #fff;
+        background-color: rgba(8, 9, 11, 0.74);
+
+        .icon {
+            flex: none;
+            width: 0.8rem;
+            height: 0.8rem;
+            color: var(--accent-background-color);
+        }
+    }
+
+    .name, .caption {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        line-height: 1.35rem;
+    }
+
+    .name {
+        margin-top: 0.5rem;
+        font-size: 0.92rem;
+        font-weight: 600;
+        color: var(--foreground-color-primary);
+    }
+
+    .caption {
+        font-size: 0.82rem;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: @glass-text-3;
+    }
+
+    &:focus-visible .poster, &.selected .poster {
+        outline: 0.2rem solid var(--accent-background-color);
+        outline-offset: 0.15rem;
+    }
+
+    &.opening .poster {
+        animation: opening 0.7s ease-in-out infinite alternate;
+    }
+
+    &:active .poster {
+        transform: scale(0.97);
+    }
+}
+
+@media (hover: hover) {
+    .card:hover .poster {
+        transform: translateY(-0.25rem);
+
+        &::after {
+            box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+        }
+    }
+}
+
+@keyframes opening {
+    to {
+        opacity: 0.45;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card .poster {
+        transition: none;
+    }
+
+    .card:hover .poster {
+        transform: none;
+    }
+}

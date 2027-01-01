@@ -1,0 +1,86 @@
+@import (reference) '~stremio/glass/glass.less';
+
+.phone-layer {
+    position: fixed;
+    z-index: 20;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    pointer-events: none;
+    color: #ffffff;
+
+    &[data-player] {
+        top: calc(4.5rem + env(safe-area-inset-top));
+        bottom: auto;
+    }
+
+    .card, .note, .button, .close {
+        pointer-events: auto;
+    }
+
+    .card, .note {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: 30rem;
+        padding: 0.6rem 0.6rem 0.6rem 1rem;
+        border-radius: 1.5rem;
+        background-color: rgba(24, 26, 31, 0.92);
+        box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.5);
+    }
+
+    .note {
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+    }
+
+    .names {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .hint {
+        font-size: 0.75rem;
+        color: @glass-text-3;
+    }
+
+    .title {
+        overflow: hidden;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .button {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 0;
+        border-radius: 999px;
+        color: #ffffff;
+        background-color: rgba(70, 74, 84, 0.92);
+
+        &:disabled {
+            opacity: 0.5;
+        }
+    }
+
+    .close {
+        flex: none;
+        width: 2.25rem;
+        height: 2.75rem;
+        border: 0;
+        font-size: 1.3rem;
+        color: @glass-text-3;
+        background: none;
+    }
+}

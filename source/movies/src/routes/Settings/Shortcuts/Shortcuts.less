@@ -1,0 +1,9 @@
+// Many short lines: they run in two columns instead of down the page.
+.keys > div:last-child {
+    columns: 2 27rem;
+    column-gap: 1rem;
+
+    > * {
+        break-inside: avoid;
+    }
+}
