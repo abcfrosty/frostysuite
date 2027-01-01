@@ -40,7 +40,11 @@ pub struct Startup {
 }
 
 /// `programs` are looked for below the user's programs, or below Program Files when they begin with a star.
-pub struct Need { pub text: &'static str, pub button: &'static str, pub page: &'static str, pub programs: &'static [&'static str] }
+pub struct Need { pub name: &'static str, pub text: &'static str, pub button: &'static str, pub page: &'static str, pub programs: &'static [&'static str], pub setup: Option<Setup> }
+
+/// The setup of that other program, from its own makers. One exact file we know, so nothing else is ever started.
+/// Its window opens and the person goes through it. It updates itself later.
+pub struct Setup { pub address: &'static str, pub size: u64, pub sha256: &'static str }
 
 pub struct App {
     pub id: &'static str,
@@ -49,7 +53,7 @@ pub struct App {
     /// The color of its light in the window.
     pub tint: &'static str,
     pub kind: Kind,
-    /// Another program the app cannot do without. Never installed by us.
+    /// Another program the app cannot do without.
     pub need: Option<Need>,
     /// Whether the desktop shortcut is ticked at first. The one in the start menu always is.
     pub desktop: bool,
@@ -67,8 +71,13 @@ pub static APPS: &[App] = &[
             group: "FrostySuite.Movies", player_page: true,
         },
         need: Some(Need {
-            text: "Needs the free Stremio app to play.", button: "Get Stremio",
+            name: "Stremio", text: "Plays with the free Stremio app. Its setup opens too.", button: "Get Stremio",
             page: "https://www.stremio.com/downloads", programs: &["Stremio/stremio-shell-ng.exe", "LNV/Stremio/stremio-shell-ng.exe"],
+            // The version Movies is tried out with. The sum is the one Microsoft's winget list has for it too.
+            setup: Some(Setup {
+                address: "https://dl.strem.io/stremio-shell-ng/v5.0.27/StremioSetup-v5.0.27_x64.exe", size: 73203376,
+                sha256: "51514ca67244b6362c8c56158f58d07c084af388576734a7a06c478e580241bc",
+            }),
         }),
         desktop: true,
         startup: Some(Startup { entry: "Frostysuite Movies", on: false, why: "Movies opens faster, and is ready when you want it on your phone." }),
@@ -77,8 +86,8 @@ pub static APPS: &[App] = &[
         id: "clipper", name: "Clipper", line: "Press a key and the last moments on your screen are saved.", tint: "#ff4a72",
         kind: Kind::Own { file: "Clipper.exe", folder: "Clipper", knows: "2.0.2" },
         need: Some(Need {
-            text: "Needs the free OBS Studio to record.", button: "Get OBS Studio",
-            page: "https://obsproject.com/download", programs: &["*/obs-studio/bin/64bit/obs64.exe"],
+            name: "OBS Studio", text: "Needs the free OBS Studio to record.", button: "Get OBS Studio",
+            page: "https://obsproject.com/download", programs: &["*/obs-studio/bin/64bit/obs64.exe"], setup: None,
         }),
         desktop: true,
         startup: Some(Startup { entry: "Clipper", on: true, why: "Clipper can only save a moment while it is running." }),

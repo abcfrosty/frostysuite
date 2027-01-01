@@ -93,7 +93,12 @@ fn failed(id: &str, result: Result<(), String>) { if let Err(text) = result { wo
 #[tauri::command(async)]
 fn look() { work::look(); }
 #[tauri::command(async)]
-fn install(app: AppHandle, ids: Vec<String>, choices: BTreeMap<String, work::Choice>, all: bool) -> bool { job(app, "Getting ready", move || work::install(&ids, all, &choices)) }
+fn install(app: AppHandle, ids: Vec<String>, choices: BTreeMap<String, work::Choice>, all: bool) -> bool { job(app, "Getting ready", move || {
+    work::install(&ids, all, &choices);
+    if STOP.load(Ordering::SeqCst) { return; }
+    // Somebody new has an app that cannot play yet, so what it needs comes right after it.
+    for app in ids.iter().filter_map(|id| apps::find(id)).filter(|app| app.need.as_ref().is_some_and(|need| need.setup.is_some()) && Installed::load(&places::get().root).apps.contains_key(app.id)) { work::help(app); }
+}) }
 #[tauri::command(async)]
 fn remove(app: AppHandle, id: String) -> bool { work::status().notes.remove(&id); job(app, "Getting ready", move || { let result = work::remove(&id); failed(&id, result) }) }
 #[tauri::command(async)]
@@ -134,9 +139,16 @@ fn open(id: String) {
     }
 }
 
-/// The page of the other program an app needs. The address is ours, the window only names the app.
+/// Gets the other program an app needs. The address is ours, the window only names the app.
 #[tauri::command(async)]
-fn page(id: String) { if let Some(need) = apps::find(&id).and_then(|app| app.need.as_ref()) { shell::page(need.page); } }
+fn page(app: AppHandle, id: String) {
+    let Some(wanted) = apps::find(&id) else { return };
+    match wanted.need.as_ref() {
+        Some(need) if need.setup.is_none() => shell::page(need.page),
+        Some(_) => { job(app, "Getting ready", move || work::help(wanted)); }
+        None => {}
+    }
+}
 
 #[tauri::command(async)]
 fn again(app: AppHandle) {

@@ -45,7 +45,7 @@ function facts(app) {
   return app.why || (now.looking ? 'Looking for it' : 'Cannot be reached right now');
 }
 
-const need = (app) => app.need && make('div', { cls: 'need' }, make('span', { textContent: app.need[0] }), make('button', { cls: 'quiet', type: 'button', textContent: app.need[1], on: (event) => { event.preventDefault(); call('page', { id: app.id }); } }));
+const need = (app) => app.need && make('div', { cls: 'need' }, make('span', { textContent: app.need[0] }), make('button', { cls: 'quiet', type: 'button', textContent: app.need[1], on: (event) => { event.preventDefault(); act('page', { id: app.id }); }, disabled: !!now.busy }));
 // The icon in the light of its own color. While the app is fetched the icon fills up from below.
 const stage = (app) => {
   const work = !!now.busy && now.at === app.id && now.share > 0, waits = !!now.busy && installing && picked.has(app.id) && !app.installed && !work;

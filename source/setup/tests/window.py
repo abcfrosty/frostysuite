@@ -93,13 +93,14 @@ try:
 
     (base / 'Games').mkdir(); env['FROSTY_SETUP_PICK'] = str(base / 'Games'); w = Window(start); del env['FROSTY_SETUP_PICK']; print(f'      window after {w.shown:.2f} s'); check('not out yet, said calmly', w.until('Not available yet'), w.words()); check('Stremio is missing, said plainly', 'free Stremio app' in w.words() and 'Get Stremio' in w.words()); w.picture('test-not-yet.png'); check('goes into the usual folder', 'Goes into your programs' in w.words()); w.click('Change'); check('or into a picked one', w.until('Games \u203a Frostysuite'), w.words())
 
-    check('nothing is installed by only looking', not (root / 'Frostysuite.exe').exists()); w.click('Close'); check('closes', until(lambda: w.process.poll() is not None))
+    w.click('Get Stremio'); check('Stremio does not answer: its page opens instead', until(lambda: (base / 'page.txt').read_text() == 'https://www.stremio.com/downloads') and w.until('could not be fetched'), w.words()); check('nothing is installed by only looking', not (root / 'Frostysuite.exe').exists()); w.click('Close'); check('closes', until(lambda: w.process.poll() is not None))
 
     # From here on there is a release
 
     pack, suite = (made / 'Movies.pack').read_bytes(), (HERE.parent / 'target/debug/Frostysuite.exe').read_bytes()
 
-    hub.release('a1', {'suite': ('1.0.0', 'Frostysuite.exe', suite), 'movies': ('1.0.0', 'Movies.pack', pack), 'clipper': part}); stremio()
+    hub.release('a1', {'suite': ('1.0.0', 'Frostysuite.exe', suite), 'movies': ('1.0.0', 'Movies.pack', pack), 'clipper': part}); '--film' in sys.argv and stremio()
+    import hashlib; hub.need = (base / 'fake.exe').read_bytes(); env['FROSTY_SETUP_NEED'] = f'{len(hub.need)} {hashlib.sha256(hub.need).hexdigest()}'
 
     w = Window(start); print(f'      window after {w.shown:.2f} s'); w.until('34 MB'); w.picture('1-pick.png')
 
@@ -120,6 +121,8 @@ try:
     hub.trouble = {'slow': .012}; w.click('Install'); w.until('Downloading Movies'); time.sleep(3); w.picture('2-installing.png'); w.click('Stop'); check('Stop stops', w.until('Stopped.'), w.words()); check('and nothing half is left', not (root / 'movies').exists() and not list((root / '.frostysuite/new').glob('*.half')))
 
     hub.trouble = {}; w.click('Add'); w.until('Remove'); check('Movies is added afterwards', until(lambda: (root / 'movies/app/index.html').exists() and 'Version 1.0.0' in w.words(), 40), w.words())
+    check('Stremio comes right after it', w.until('Go through the Stremio setup'), w.words()); w.picture('5-stremio.png')
+    check('and then nothing is missing', until(lambda: 'free Stremio' not in w.words() and (base / 'Programs/Stremio/stremio-shell-ng.exe').exists() and not (root / '.frostysuite/new/StremioSetup.exe').exists()), w.words())
 
     w.click('Add'); check('Clipper started its own setup', until(lambda: (base / 'Programs/Clipper/Clipper.exe').exists())); w.tell('Page.reload'); time.sleep(.6); check('and is shown as installed', w.until('Version 2.0.2'), w.words())
 

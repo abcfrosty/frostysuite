@@ -158,7 +158,10 @@ pub fn version_of(path: &Path) -> Option<String> {
 }
 
 /// Only for addresses that are written in this program.
-pub fn page(address: &'static str) { com(); unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL); } }
+pub fn page(address: &'static str) {
+    // A test only writes down what it would open.
+    if let Some(base) = places::test("BASE") { let _ = std::fs::write(PathBuf::from(base).join("page.txt"), address); return; }
+    com(); unsafe { ShellExecuteW(None, w!("open"), &HSTRING::from(address), None, None, SW_SHOWNORMAL); } }
 
 /// Lets the person pick a folder. `None` when they changed their mind.
 pub fn pick_folder(above: Option<isize>) -> Option<PathBuf> {

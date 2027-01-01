@@ -18,6 +18,7 @@ const { default: useAddonRows } = require('stremio/glass/home/useAddonRows');
 const { default: useBackground } = require('stremio/glass/home/useBackground');
 const { default: getEpisodeItem } = require('stremio/glass/home/episodes');
 const { openPick } = require('stremio/glass/movies/pick/store');
+const { default: SetupCard } = require('stremio/glass/setup');
 const { default: HomeEnd } = require('stremio/glass/home/HomeEnd');
 const useBoard = require('./useBoard');
 const useContinueWatchingPreview = require('./useContinueWatchingPreview');
@@ -193,6 +194,7 @@ const Board = () => {
                     {
                         editing ? null :
                             <div className={classnames(styles['board-row'], styles['pick-row'])}>
+                                <SetupCard active={active} />
                                 <Button className={styles['pick']} title={'Pick something for me'} role={'button'} onClick={openPick}>
                                     <Icon className={styles['icon']} name={'glasses'} />
                                     <span className={styles['question']}>Not sure what to watch?</span>

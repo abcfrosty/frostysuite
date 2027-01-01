@@ -3,11 +3,13 @@ import { useLocation } from 'react-router';
 import usePlayUrl from 'stremio/common/usePlayUrl';
 import { withCoreSuspender } from 'stremio/common/CoreSuspender';
 import { closePick, usePickOpen } from '../movies/pick/store';
+import { closeSetup, useSetup } from '../setup/store';
 import { closeSearch, isSearchOpen, openSearch, typeAhead, useSearchOverlay } from './store';
 
 // Both load when they are first opened. What is typed until then is kept.
 const SearchOverlay = React.lazy(() => import(/* webpackChunkName: "search" */ 'stremio/glass/Search/SearchOverlay'));
 const PickPanel = React.lazy(() => import(/* webpackChunkName: "pick" */ 'stremio/glass/movies/pick/PickPanel'));
+const SetupPanel = React.lazy(() => import(/* webpackChunkName: "setup" */ 'stremio/glass/setup/SetupPanel'));
 
 const isTyping = () => {
     const element = document.activeElement;
@@ -20,12 +22,14 @@ const isModalOpen = () => Array.from(document.querySelectorAll('.modals-containe
 const SearchHost = () => {
     const { open, text, typed } = useSearchOverlay();
     const pickOpen = usePickOpen();
+    const setupOpen = useSetup().open;
     const location = useLocation();
     const { handlePlayUrl } = usePlayUrl();
 
     useEffect(() => () => {
         closeSearch();
         closePick();
+        closeSetup();
     }, []);
     useEffect(() => {
         closePick();
@@ -59,6 +63,7 @@ const SearchHost = () => {
         <React.Suspense fallback={null}>
             {open ? <SearchOverlay initialText={text} typed={typed} onPlayUrl={onPlayUrl} onClose={closeSearch} /> : null}
             {pickOpen ? <PickPanel onClose={closePick} /> : null}
+            {setupOpen ? <SetupPanel onClose={closeSetup} /> : null}
         </React.Suspense>
     );
 };

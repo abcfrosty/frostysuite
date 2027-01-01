@@ -3,6 +3,7 @@
 // Also in test builds: as a console program every start without a console opened a Terminal window on the screen.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+mod torbox;
 mod apps;
 mod chat;
 mod feeds;
@@ -41,6 +42,7 @@ fn main() {
                 .nest("/live", live::routes())
                 .nest("/phone", phone::routes())
                 .nest("/feeds", feeds::routes())
+                .nest("/torbox", torbox::routes())
                 .nest("/apps", apps::routes())
                 .nest("/chat", chat::routes())
                 .merge(apps::door())

@@ -5,9 +5,9 @@
   "version": null,
   "about": "Your films and shows in a player that is nice to use: a search that understands you, sources that sort themselves, and friends who watch along at the same moment. Built on Stremio's open source app.",
   "install": [
-    "Install [Stremio](https://www.stremio.com/downloads) if you don't have it. Movies uses its video player.",
-    "Tick **Movies** in Frostysuite.",
-    "Log in with your Stremio account. Your library and add-ons come along."
+    "Tick **Movies** in Frostysuite. If you don't have [Stremio](https://www.stremio.com/downloads) yet, its setup opens right after. Movies uses its video player.",
+    "Log in with your Stremio account, or make a free one. Your library and add-ons come along.",
+    "New to all this? Movies connects TorBox and adds Comet for you, so there is something to play. If you have sources already, you never see that."
   ],
   "can": [
     {
@@ -63,6 +63,7 @@
   ],
   "know": [
     "Movies brings no films. What you can watch depends on the add-ons in your own Stremio account.",
+    "TorBox is a paid service of its own, from $3 a month. You don't need it if you have other sources. Neither TorBox nor Comet is ours.",
     "Movies and the normal Stremio share one player, so only one of them can be open at a time.",
     "The search in your own words needs a free TMDB key. The app shows you where to get one. This product uses the TMDB API but is not endorsed or certified by TMDB.",
     "Movies is not made by Stremio."

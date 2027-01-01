@@ -29,6 +29,9 @@ type GlassPrefs = {
     barSizeKnown: boolean,
     speedPresets: number[],
     home: HomePrefs,
+    // The first setup opens by itself once, and its card on Home can be put away.
+    setupSeen: boolean,
+    setupHidden: boolean,
 };
 
 const DEFAULT_PREFS: GlassPrefs = {
@@ -49,6 +52,8 @@ const DEFAULT_PREFS: GlassPrefs = {
     barSizeKnown: false,
     speedPresets: [0.75, 1, 1.25, 1.5, 2],
     home: { order: [], hidden: [], shown: [] },
+    setupSeen: false,
+    setupHidden: false,
 };
 
 // Smaller than this and nobody hits a button any more. The largest is whatever fits into the window.

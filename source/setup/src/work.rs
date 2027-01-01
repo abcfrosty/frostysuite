@@ -87,6 +87,38 @@ fn understands(app: &App, exe: &Path) -> bool { matches!(app.kind, Kind::Own { k
 fn installed(app: &App) -> bool { own_installed(app).is_some() || Installed::load(&places::get().root).apps.contains_key(app.id) }
 pub fn need_missing(app: &App) -> bool { app.need.as_ref().is_some_and(|need| !need.programs.iter().any(|program| match program.strip_prefix("*/") { Some(program) => places::get().shared.join(program), None => places::get().programs.join(program) }.is_file())) }
 
+/// Fetches the setup of the program an app needs from its makers and opens it. The person goes through it.
+/// When that does not work, its page opens in the browser instead.
+pub fn help(app: &App) {
+    let Some(need) = app.need.as_ref().filter(|_| need_missing(app)) else { return };
+    let Some(setup) = &need.setup else { return shell::page(need.page) };
+    status().notes.remove(app.id);
+    match run_setup(app, need, setup) {
+        Ok(()) => {}
+        Err(text) if text == STOPPED => {}
+        Err(_) => { note(app.id, format!("{} could not be fetched from here, so its page is open in your browser.", need.name), true); shell::page(need.page); }
+    }
+}
+
+fn run_setup(app: &App, need: &apps::Need, setup: &apps::Setup) -> Result<(), String> {
+    let mut expected = Asset { size: setup.size, sha256: setup.sha256.into() };
+    if let Some((size, sum)) = places::test("NEED").as_deref().and_then(|text| text.split_once(' ')) { expected = Asset { size: size.parse().unwrap_or(0), sha256: sum.into() }; }
+    let folder = places::get().new();
+    std::fs::create_dir_all(&folder).map_err(crate::words::disk)?;
+    let path = folder.join(format!("{}Setup.exe", need.name));
+    { let mut status = status(); status.app = app.id.into(); (status.done, status.total, status.from, status.span) = (0, expected.size, 0, 0); }
+    tell(format!("Downloading {}", need.name), true);
+    net::download(setup.address, net::OUTSIDE, &path, &expected, &mut |size| status().done = size).map_err(|fail| match fail { Fail::Say(text) => text, Fail::Nothing => String::new() })?;
+    { let mut status = status(); (status.done, status.total) = (0, 0); }
+    tell(format!("Go through the {} setup, it is open now", need.name), true);
+    let mut child = Command::new(&path).spawn().map_err(|error| error.to_string())?;
+    // Nobody is held up by a setup that stays open.
+    while !STOP.load(Ordering::SeqCst) && matches!(child.try_wait(), Ok(None)) { std::thread::sleep(Duration::from_millis(200)); }
+    // In use while the setup still runs. Then it goes the next time something is tidied up.
+    let _ = std::fs::remove_file(&path);
+    Ok(())
+}
+
 /// Asks GitHub what there is.
 pub fn look() {
     { let mut status = status(); if status.looking { return; } status.looking = true; }

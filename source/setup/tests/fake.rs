@@ -35,6 +35,12 @@ fn main() {
             let body = format!("{{\"on\":{},\"screens\":[]}}", base.join("night").exists());
             let _ = write!(stream, "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{body}", body.len());
         }
+    } else if name == "stremiosetup.exe" {
+        // Somebody clicks through it for a moment
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        let home = base.join("Programs").join("Stremio");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::copy(&me, home.join("stremio-shell-ng.exe")).unwrap();
     } else if name == "stremio-shell-ng.exe" || words.iter().any(|word| word == "--sleep") {
         std::thread::sleep(std::time::Duration::from_secs(120));
     }

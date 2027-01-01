@@ -6,6 +6,7 @@ import { useDiscord, usePlatform, useShortcuts } from 'stremio/common';
 import { canConfigurePlayerLandscapeLock } from 'stremio/common/playerLandscapeOrientation';
 import useNow from 'stremio/common/useNow';
 import { useProfiles } from 'stremio/common/useProfiles';
+import { hasComet, needsSetup } from 'stremio/glass/setup/needed';
 import { getActiveSeasonalTheme } from 'stremio/themes';
 import { PAGES } from './constants';
 import isTraktAuthenticated from './isTraktAuthenticated';
@@ -137,6 +138,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
                 ...(shell.capabilities.mpvConfig ? [row(PAGES.PLAYER, 'mpvConfig', t('SETTINGS_MPV_CONFIG'), 'mpv config')] : []),
             ],
             [PAGES.INTEGRATIONS]: [
+                ...(hasComet(profile) || needsSetup(profile) ? [row(PAGES.INTEGRATIONS, 'sources', 'TorBox and Comet', 'sources debrid setup')] : []),
                 row(PAGES.INTEGRATIONS, 'letterboxd', 'Letterboxd', 'watchlist ratings diary import'),
                 row(PAGES.INTEGRATIONS, 'tmdb', 'The movie database', 'tmdb key search actors studios'),
                 row(PAGES.INTEGRATIONS, 'trakt', t('SETTINGS_TRAKT'), 'scrobble sync', traktButton),

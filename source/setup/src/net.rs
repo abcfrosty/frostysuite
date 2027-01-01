@@ -1,4 +1,5 @@
-//! The only way to the internet. Secure addresses only, and only the exact places of our own releases on GitHub.
+//! The only way to the internet. Secure addresses only, and only the exact places of our own releases on GitHub,
+//! plus the one setup file of a program an app needs (apps.rs).
 use sha2::{Digest, Sha256};
 use std::{io::{Read, Write}, path::Path, sync::{atomic::{AtomicBool, Ordering}, mpsc}, time::Duration};
 use url::Url;
@@ -23,10 +24,10 @@ pub fn offline() -> Fail { say("No connection to GitHub. Check the internet and 
 fn strange() -> Fail { say("GitHub sent something unexpected. Nothing was changed. Try again later.") }
 
 /// Test builds talk to a stand-in on this PC. The rules below still see the real addresses.
-fn test_places() -> Option<[(String, &'static str); 3]> {
+fn test_places() -> Option<[(String, &'static str); 4]> {
     let server = crate::places::test("SERVER")?;
     assert!(server.starts_with("http://127.0.0.1:"));
-    Some([(format!("{server}/api/"), "https://api.github.com/"), (format!("{server}/web/"), "https://github.com/"), (format!("{server}/files/"), "https://release-assets.githubusercontent.com/")])
+    Some([(format!("{server}/api/"), "https://api.github.com/"), (format!("{server}/web/"), "https://github.com/"), (format!("{server}/files/"), "https://release-assets.githubusercontent.com/"), (format!("{server}/need/"), "https://dl.strem.io/")])
 }
 fn to_test(url: &Url) -> String {
     let text = url.to_string();
@@ -36,9 +37,13 @@ fn from_test(text: String) -> String {
     test_places().and_then(|list| list.iter().find_map(|(test, real)| text.strip_prefix(test.as_str()).map(|rest| format!("{real}{rest}")))).unwrap_or(text)
 }
 
+/// Stands for the repo when the setup of another program is fetched.
+pub const OUTSIDE: &str = "";
+
 /// Whether this address may be asked at all. `first` is the one we made ourselves, the others came from GitHub.
 fn allowed(url: &Url, repo: &str, first: bool) -> bool {
     if url.scheme() != "https" || url.port().is_some() || !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() { return false; }
+    if repo == OUTSIDE { return first && crate::apps::APPS.iter().filter_map(|app| app.need.as_ref()?.setup.as_ref()).any(|setup| setup.address == url.as_str()); }
     let path = url.path();
     // Written out dots are already gone in a parsed address, hidden ones are not wanted either.
     let clean = !path.contains('%') && !path.contains("//") && !path.contains('\\');
@@ -205,6 +210,15 @@ mod tests {
         ] { assert!(!check(bad, true) && !check(bad, false), "{bad}"); }
         assert!(!check("https://api.github.com/repos/abcfrosty/frostysuite/releases/latest", false));
         assert!(!check("https://objects.githubusercontent.com/a", true));
+    }
+
+    #[test]
+    fn only_the_known_setups() {
+        let check = |text: &str, repo, first| Url::parse(text).is_ok_and(|url| allowed(&url, repo, first));
+        let known = crate::apps::find("movies").and_then(|app| app.need.as_ref()?.setup.as_ref()).unwrap();
+        assert!(check(known.address, OUTSIDE, true) && good_sum(known.sha256));
+        assert!(!check(known.address, OUTSIDE, false) && !check(known.address, SUITE, true));
+        for bad in ["https://dl.strem.io/other.exe", "https://evil.com/a.exe", "https://github.com/abcfrosty//releases/download/v1/a"] { assert!(!check(bad, OUTSIDE, true), "{bad}"); }
     }
 
     #[test]

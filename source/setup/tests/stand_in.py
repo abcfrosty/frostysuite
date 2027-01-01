@@ -12,7 +12,7 @@ def pack(files):
 
 class GitHub:
     def __init__(self):
-        self.repos, self.trouble, self.asked = {}, {}, []   # repo -> [(tag, {file: bytes})], newest last
+        self.need = b''; self.repos, self.trouble, self.asked = {}, {}, []   # repo -> [(tag, {file: bytes})], newest last
         outer = self
         class Handler(BaseHTTPRequestHandler):
             protocol_version = 'HTTP/1.1'
@@ -40,6 +40,7 @@ class GitHub:
                     if t.get('elsewhere') == m[3]: return self.answer(302, Location='https://evil.example/' + m[3])
                     if not any(r[0] == m[2] and m[3] in r[1] for r in outer.repos.get(m[1], [])): return self.answer(404)
                     return self.answer(302, Location=f'https://release-assets.githubusercontent.com/{m[1]}/{m[2]}/{m[3]}?sig=a%2Fb')
+                if self.path.startswith('/need/') and outer.need: return self.answer(200, outer.need)
                 if m := re.fullmatch(r'/files/(\w+)/([^/]+)/([\w.]+)\?sig=a%2Fb', self.path):
                     data = next(r[1][m[3]] for r in outer.repos[m[1]] if r[0] == m[2])
                     if t.get('changed') == m[3]: data = bytes([data[0] ^ 1]) + data[1:]

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useDiscord, usePlatform, useSettings, useToast } from 'stremio/common';
 import { Toggle } from 'stremio/components';
 import { LetterboxdPanel } from 'stremio/glass/letterboxd';
+import { hasComet, needsSetup, openSetup } from 'stremio/glass/setup';
 import { TmdbKeyField } from 'stremio/glass/movies';
 import { Group, Row, RowButton } from '../components';
 
@@ -49,6 +50,16 @@ const Integrations = ({ profile, trakt }: Props) => {
 
     return (
         <React.Fragment>
+            {
+                hasComet(profile) || needsSetup(profile) ?
+                    <Group title={'Sources'}>
+                        <Row rowId={'sources'} label={'TorBox and Comet'} state={hasComet(profile) ? 'Connected' : 'Not connected yet'} icon={'addons'} stackOnPhone={true}>
+                            {needsSetup(profile) ? <RowButton label={'Set up'} onClick={openSetup} /> : null}
+                        </Row>
+                    </Group>
+                    :
+                    null
+            }
             <Group title={'Letterboxd'} rowId={'letterboxd'} padded={true}>
                 <React.Suspense fallback={null}><LetterboxdPanel /></React.Suspense>
             </Group>

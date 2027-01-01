@@ -9,6 +9,7 @@ import Button from 'stremio/components/Button';
 import { useProfile } from 'stremio/common';
 import { getEpisodeLabel } from 'stremio/common/format';
 import type { DownloadActions } from 'stremio/common/useDownloads';
+import { needsSetup, openSetup } from 'stremio/glass/setup';
 import { SourceList, useLastSource, useSources } from 'stremio/glass/sources';
 import SourceFilters, { ViewSwitch } from 'stremio/glass/sources/SourceFilters';
 import type { Source } from 'stremio/glass/sources';
@@ -62,13 +63,19 @@ const Streams = ({ streams, video, type, canMarkWatched, metaId, videoId = null,
         :
         null;
 
-    const installAddons = showInstallAddons ?
-        <Button className={styles['install-button']} title={t('ADDON_CATALOGUE_MORE')} href={'#/addons'}>
+    const installAddons = needsSetup(profile) ?
+        <Button className={styles['install-button']} role={'button'} onClick={openSetup}>
             <Icon className={styles['install-icon']} name={'addons'} />
-            <div className={styles['install-label']}>{t('ADDON_CATALOGUE_MORE')}</div>
+            <div className={styles['install-label']}>Set up sources</div>
         </Button>
         :
-        null;
+        showInstallAddons ?
+            <Button className={styles['install-button']} title={t('ADDON_CATALOGUE_MORE')} href={'#/addons'}>
+                <Icon className={styles['install-icon']} name={'addons'} />
+                <div className={styles['install-label']}>{t('ADDON_CATALOGUE_MORE')}</div>
+            </Button>
+            :
+            null;
 
     const episodePicker = type === 'series' && typeof onEpisodeSearch === 'function' ?
         <EpisodePicker seriesId={video?.id ?? ''} onSubmit={onEpisodeSearch} />
@@ -117,7 +124,7 @@ const Streams = ({ streams, video, type, canMarkWatched, metaId, videoId = null,
                 streams.length === 0 && !downloadItem ?
                     <div className={styles['message']}>
                         {episodePicker}
-                        <Message label={profile.features.catalogWeights ? t('CONTENT_SETTINGS_NO_STREAMS_HINT') : t('ERR_NO_ADDONS_FOR_STREAMS')} />
+                        <Message label={profile.features.catalogWeights ? t('CONTENT_SETTINGS_NO_STREAMS_HINT') : t('ERR_NO_ADDONS_FOR_STREAMS')}>{needsSetup(profile) ? installAddons : null}</Message>
                     </div>
                     :
                     total === 0 && loadingCount === 0 && !downloadItem ?

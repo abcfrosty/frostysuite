@@ -40,15 +40,16 @@
 ## Install
 
 1. Download Frostysuite (coming with the first release) and open it.
-2. Install [Stremio](https://www.stremio.com/downloads) if you don't have it. Movies uses its video player.
-3. Tick **Movies** in Frostysuite.
-4. Log in with your Stremio account. Your library and add-ons come along.
+2. Tick **Movies** in Frostysuite. If you don't have [Stremio](https://www.stremio.com/downloads) yet, its setup opens right after. Movies uses its video player.
+3. Log in with your Stremio account, or make a free one. Your library and add-ons come along.
+4. New to all this? Movies connects TorBox and adds Comet for you, so there is something to play. If you have sources already, you never see that.
 
 Windows may warn you the first time, because the apps are not signed yet. Click **More info**, then **Run anyway**.
 
 ## Good to know
 
 - Movies brings no films. What you can watch depends on the add-ons in your own Stremio account.
+- TorBox is a paid service of its own, from $3 a month. You don't need it if you have other sources. Neither TorBox nor Comet is ours.
 - Movies and the normal Stremio share one player, so only one of them can be open at a time.
 - The search in your own words needs a free TMDB key. The app shows you where to get one. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - Movies is not made by Stremio.
