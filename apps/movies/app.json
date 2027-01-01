@@ -1,0 +1,75 @@
+{
+  "name": "Movies",
+  "line": "Films and shows in a clean, fast player.",
+  "tint": "#3f9dff",
+  "version": null,
+  "about": "Your films and shows in a player that is nice to use: a search that understands you, sources that sort themselves, and friends who watch along at the same moment. Built on Stremio's open source app.",
+  "install": [
+    "Install [Stremio](https://www.stremio.com/downloads) if you don't have it. Movies uses its video player.",
+    "Tick **Movies** in Frostysuite.",
+    "Log in with your Stremio account. Your library and add-ons come along."
+  ],
+  "can": [
+    {
+      "name": "Find something",
+      "points": [
+        "Search the way you talk: \"that movie where he's stuck on Mars\", \"90s thriller with Brad Pitt\", \"like Arrival\"",
+        "\"Pick for me\" with genre, years, length, rating and more, for when you can't decide",
+        "Sources sorted, the best one first"
+      ]
+    },
+    {
+      "name": "Watch",
+      "points": [
+        "Make the player bar as small or as big as you like",
+        "Speed, captions, sound and picture size, each in a small menu",
+        "A caption editor, and a fix for captions that come too early or too late",
+        "When a source dies in the middle of a film, the next one takes over",
+        "Save a moment as a clip"
+      ]
+    },
+    {
+      "name": "At night",
+      "points": [
+        "Dims or blacks out your other screens and gives them their light back afterwards",
+        "A sleep timer that fades the sound out, keeps your spot and can turn the PC off"
+      ]
+    },
+    {
+      "name": "Together",
+      "points": [
+        "Friends watch along at the same moment, with chat and one pause for everybody",
+        "Your phone as the remote"
+      ]
+    }
+  ],
+  "pictures": [
+    {
+      "file": "search.webp",
+      "text": "Search, with filters for everything"
+    },
+    {
+      "file": "pick.webp",
+      "text": "Pick for me"
+    },
+    {
+      "file": "title.png",
+      "text": "Every source sorted, the best one on top"
+    },
+    {
+      "file": "player.png",
+      "text": "Nothing in the way of the film"
+    }
+  ],
+  "know": [
+    "Movies brings no films. What you can watch depends on the add-ons in your own Stremio account.",
+    "Movies and the normal Stremio share one player, so only one of them can be open at a time.",
+    "The search in your own words needs a free TMDB key. The app shows you where to get one. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    "Movies is not made by Stremio."
+  ],
+  "licence": "GPL-2.0, like the Stremio web app it is based on. The full source is in this repo.",
+  "demo": {
+    "file": "tour.webp",
+    "text": "Pick a film, press play, make the bar any size you like"
+  }
+}

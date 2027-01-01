@@ -3,3 +3,5 @@ target/
 build/
 *.exe
 test-profile/
+*.mp4
+__pycache__/

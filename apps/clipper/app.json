@@ -1,0 +1,102 @@
+{
+  "name": "Clipper",
+  "line": "Press a key and the last moments on your screen are saved.",
+  "tint": "#ff4a72",
+  "version": null,
+  "about": "Something good just happened? Press a key and the last moments of your screen and sound are saved as a clip. Clipper also records for as long as you like, takes screenshots you can draw on, and has its own player for cutting clips.",
+  "install": [
+    "Tick **Clipper** in Frostysuite.",
+    "Clipper records with [OBS Studio](https://obsproject.com/), which is free. If you don't have it, Clipper shows a button that installs it.",
+    "Done. Clipper starts with Windows and keeps the last moments ready from then on."
+  ],
+  "can": [
+    {
+      "name": "Clip and record",
+      "points": [
+        "Saves the last 15 seconds to 5 minutes, whatever was on your screen: a game, a call, the desktop",
+        "Start and stop a full recording with one key, and still save clips meanwhile",
+        "Up to 144 frames a second, in small files, with your graphics card doing the work",
+        "A small popup shows what was saved, with buttons to copy, trim or find it"
+      ]
+    },
+    {
+      "name": "Watch and trim",
+      "points": [
+        "Your clips by day and by game, with search",
+        "Drag the ends of the timeline to cut a clip exactly where you want",
+        "Full screen, with the next and the previous clip one click away",
+        "Copy a clip and paste it straight into a chat"
+      ]
+    },
+    {
+      "name": "Screenshots",
+      "points": [
+        "The screen freezes, you drag over the part you want, then copy or save it",
+        "Draw on it with eight colors",
+        "Works in full screen games too"
+      ]
+    },
+    {
+      "name": "Sound",
+      "points": [
+        "Computer sound and microphone each on their own track, and up to three apps on tracks of their own",
+        "Stays with the microphone you picked, even when another app switches it"
+      ]
+    },
+    {
+      "name": "Tidy",
+      "points": [
+        "Choose the folder and how clips are named",
+        "Clean up old clips by age or size if you like. They go to the Recycle Bin"
+      ]
+    }
+  ],
+  "keys": [
+    {
+      "does": "Save a clip",
+      "key": "Alt + F8"
+    },
+    {
+      "does": "Start or stop recording",
+      "key": "Alt + F6"
+    },
+    {
+      "does": "Take a screenshot",
+      "key": "Print Screen"
+    },
+    {
+      "does": "Open or close Clipper",
+      "key": "Alt + F7"
+    }
+  ],
+  "pictures": [
+    {
+      "file": "save-a-clip.webp",
+      "text": "Press the key, and the last 30 seconds are saved"
+    },
+    {
+      "file": "clips.png",
+      "text": "Your clips, the latest one on top"
+    },
+    {
+      "file": "full-screen.png",
+      "text": "Full screen, with the next and previous clip beside Play"
+    },
+    {
+      "file": "screenshot.png",
+      "text": "A screenshot, with something circled"
+    }
+  ],
+  "know": [
+    "Clipper uses OBS Studio in the background. If you also stream with OBS, Clipper waits while you are live and carries on afterwards.",
+    "Trimming needs ffmpeg, which is free too. You can get it with `winget install ffmpeg`.",
+    "In a few games that take over the whole screen, the popup can't show on top. The clip is saved anyway. Borderless full screen avoids it.",
+    "All keys can be changed in the settings.",
+    "Clipper is not made by OBS."
+  ],
+  "licence": "Free to use. The source of Clipper is not public.",
+  "demo": {
+    "file": "trim-a-clip.webp",
+    "text": "Open a clip, drag the ends, done"
+  }
+}
