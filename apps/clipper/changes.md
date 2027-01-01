@@ -1,9 +1,10 @@
-## 2.0.1
+## 2.0.2
 - A completely new look, for the clips, the player, the settings, the popup and the screenshot screen
 - Next and previous clip, in the player and in full screen
 - The popup after a clip has a bigger picture and buttons to copy, trim or find the clip
 - Your clips are sorted by day and by game, and you can search them
 - Clipper starts its recorder again by itself if OBS got stuck while closing
+- Removing Clipper saves a running recording first
 - Updates come from Frostysuite now, and every download is checked before it is used
 
 ## 1.3.0
