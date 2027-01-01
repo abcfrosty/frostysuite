@@ -2,7 +2,7 @@
 
 <p align="center">Something good just happened? Press a key and the last moments of your screen and sound are saved as a clip. Clipper also records for as long as you like, takes screenshots you can draw on, and has its own player for cutting clips.</p>
 
-<p align="center"><img src="../../art/soon.png" height="62" alt="The first release is on its way"></p>
+<p align="center"><a href="https://github.com/abcfrosty/frostysuite/releases/latest/download/Frostysuite.exe"><img src="../../art/download.png" width="270" alt="Get Clipper with Frostysuite"></a></p>
 
 <p align="center"><img src="pictures/trim-a-clip.webp" width="100%" alt="Open a clip, drag the ends, done"></p>
 
@@ -53,7 +53,7 @@
 
 ## Install
 
-1. Download Frostysuite (coming with the first release) and open it.
+1. Download [Frostysuite](https://github.com/abcfrosty/frostysuite/releases/latest/download/Frostysuite.exe) and open it.
 2. Tick **Clipper** in Frostysuite.
 3. Clipper records with [OBS Studio](https://obsproject.com/), which is free. If you don't have it, Clipper shows a button that installs it.
 4. Done. Clipper starts with Windows and keeps the last moments ready from then on.

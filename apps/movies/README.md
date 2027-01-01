@@ -2,7 +2,7 @@
 
 <p align="center">Your films and shows in a player that is nice to use: a search that understands you, sources that sort themselves, and friends who watch along at the same moment. Built on Stremio's open source app.</p>
 
-<p align="center"><img src="../../art/soon.png" height="62" alt="The first release is on its way"></p>
+<p align="center"><a href="https://github.com/abcfrosty/frostysuite/releases/latest/download/Frostysuite.exe"><img src="../../art/download.png" width="270" alt="Get Movies with Frostysuite"></a></p>
 
 <p align="center"><img src="pictures/tour.webp" width="100%" alt="Pick a film, press play, make the bar any size you like"></p>
 
@@ -41,7 +41,7 @@
 
 ## Install
 
-1. Download Frostysuite (coming with the first release) and open it.
+1. Download [Frostysuite](https://github.com/abcfrosty/frostysuite/releases/latest/download/Frostysuite.exe) and open it.
 2. Tick **Movies** in Frostysuite. If you don't have [Stremio](https://www.stremio.com/downloads) yet, its setup opens right after. Movies uses its video player.
 3. Log in with your Stremio account, or make a free one. Your library and add-ons come along.
 4. New to all this? Movies connects TorBox and adds Comet for you, so there is something to play. If you have sources already, you never see that.

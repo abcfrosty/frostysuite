@@ -2,7 +2,7 @@
   "name": "Clipper",
   "line": "Press a key and the last moments on your screen are saved.",
   "tint": "#ff4a72",
-  "version": null,
+  "version": "2.0.2",
   "about": "Something good just happened? Press a key and the last moments of your screen and sound are saved as a clip. Clipper also records for as long as you like, takes screenshots you can draw on, and has its own player for cutting clips.",
   "install": [
     "Tick **Clipper** in Frostysuite.",

@@ -2,7 +2,7 @@
   "name": "Movies",
   "line": "Films and shows in a clean, fast player.",
   "tint": "#3f9dff",
-  "version": null,
+  "version": "1.0.0",
   "about": "Your films and shows in a player that is nice to use: a search that understands you, sources that sort themselves, and friends who watch along at the same moment. Built on Stremio's open source app.",
   "install": [
     "Tick **Movies** in Frostysuite. If you don't have [Stremio](https://www.stremio.com/downloads) yet, its setup opens right after. Movies uses its video player.",
