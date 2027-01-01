@@ -1,4 +1,4 @@
-<p align="center"><img src="../../art/clipper.png" alt="Clipper: Press a key and the last moments on your screen are saved."></p>
+<p align="center"><img src="../../art/clipper.png" alt="Clipper: Press a key and keep what just happened."></p>
 
 <p align="center">Something good just happened? Press a key and the last moments of your screen and sound are saved as a clip. Clipper also records for as long as you like, takes screenshots you can draw on, and has its own player for cutting clips.</p>
 
@@ -55,10 +55,10 @@
 
 1. Download [Frostysuite](https://github.com/abcfrosty/frostysuite/releases/latest/download/Frostysuite.exe) and open it.
 2. Tick **Clipper** in Frostysuite.
-3. Clipper records with [OBS Studio](https://obsproject.com/), which is free. If you don't have it, Clipper shows a button that installs it.
+3. Clipper records with [OBS Studio](https://obsproject.com/), which is free. If you don't have it, Frostysuite gets it and opens its setup.
 4. Done. Clipper starts with Windows and keeps the last moments ready from then on.
 
-Windows may warn you the first time, because the apps are not signed yet. Click **More info**, then **Run anyway**.
+Windows may warn you the first time, because the apps are not signed yet. Click **More info**, then **Run anyway**. If Windows Security removes a file, that is a guess about a program it has not seen before. The full source of Frostysuite and Movies is here to check. If you trust it, allow the file under **Protection history** and press Install again.
 
 ## Good to know
 

@@ -34,7 +34,7 @@ def read():
 
 def write(path, text): path.write_text(text.strip() + '\n', 'utf8', newline='\n')
 def button(up, alt='Download Frostysuite'): return f'<p align="center"><a href="{GET}"><img src="{up}art/download.png" width="270" alt="{alt}"></a></p>'
-WARNING = 'Windows may warn you the first time, because the apps are not signed yet. Click **More info**, then **Run anyway**.'
+WARNING = 'Windows may warn you the first time, because the apps are not signed yet. Click **More info**, then **Run anyway**. If Windows Security removes a file, that is a guess about a program it has not seen before. The full source of Frostysuite and Movies is here to check. If you trust it, allow the file under **Protection history** and press Install again.'
 
 def front(apps):
     out = any(app['version'] for app in apps.values())
@@ -59,9 +59,9 @@ def front(apps):
 
 <p align="center"><img src="art/one.png" alt="One installer for everything"></p>
 
-<p align="center">Open <b>Frostysuite.exe</b>, tick what you want, done. Your apps stay up to date by themselves,<br>and you add or remove them any time in the same window.</p>
+<p align="center">Open <b>Frostysuite.exe</b>, choose what you want, done. Your apps stay up to date by themselves,<br>and you add or remove them any time in the same window.</p>
 
-<p align="center"><img src="art/installer.webp" width="82%" alt="The installer: tick the apps, press Install, and the icons fill up while they download"></p>
+<p align="center"><img src="art/installer.webp" width="82%" alt="The installer: choose the apps, press Install, and it goes through everything they need"></p>
 
 <p align="center"><img src="art/facts.png" alt="Opens right away. Almost no load on your PC. Nothing is collected. Every download is checked."></p>
 
@@ -117,8 +117,11 @@ def notes(folder, apps):
         if part['release'] != tag: still.append(f'{app["name"]} {part["version"]}'); continue
         text = dict(app['changes']).get(part['version']) or stop(f'apps/{id}/changes.md says nothing about version {part["version"]}.')
         said.append(f'## {app["name"]} {part["version"]}\n\n{text}')
-    if not said: said.append(f'## Frostysuite {parts["suite"]["version"]}\n\n- Small things in the installer')
-    write(folder / 'notes.md', '\n\n'.join(said) + (f'\n\nNot changed: {", ".join(still)}.' if still else '') + '\n\n---\n\n**New here?** Get `Frostysuite.exe` below, open it and tick what you want. **Already have it?** Nothing to do, it updates by itself.\n\nThe other files are what the installer fetches. ' + WARNING)
+    suite = parts['suite']
+    if suite['release'] == tag:
+        text = dict(re.findall(r'^## ([\d.]+)\s*\n(.*?)(?=^## |\Z)', (HERE / 'changes.md').read_text('utf8'), re.M | re.S)).get(suite['version']) or stop(f'changes.md says nothing about Frostysuite {suite["version"]}.')
+        said.insert(0, f'## Frostysuite {suite["version"]}\n\n{text.strip()}')
+    write(folder / 'notes.md', '\n\n'.join(said) + (f'\n\nNot changed: {", ".join(still)}.' if still else '') + '\n\n---\n\n**New here?** Get `Frostysuite.exe` below, open it and choose what you want. **Already have it?** Nothing to do, it updates by itself.\n\nThe other files are what the installer fetches. ' + WARNING)
     print(f'Wrote {folder / "notes.md"}')
 
 # Banners, painted by a hidden browser from the same look as the installer
@@ -165,12 +168,11 @@ class Painter:
 
 def banners(apps):
     icon = lambda id: file(SETUP / f'ui/icons/{id}.png'); jobs = []
-    row = ''.join(f'<span class=lit style="--tint:{app["tint"]}"><img src="{icon(id)}"></span>' for id, app in apps.items())
-    tints = [app['tint'] for app in apps.values()]
-    jobs.append(('frostysuite', 1600, 520, f'<div class="wide" style="--tint:{tints[0]};--two:{tints[-1]}"><div class=say><h1>Frostysuite</h1><p>Fast, clean apps for Windows.<br>One installer, always up to date.</p></div><div class=row>{row}</div></div>'))
+    shot = lambda id, place: f'<img class="shot {place}" src="{file(SETUP / f"ui/icons/{id}-shot.webp")}">'; first = list(apps)
+    jobs.append(('frostysuite', 1600, 520, f'<div class=wide><div class=say><h1>Frostysuite</h1><p>Fast, clean apps for Windows.<br>One installer, always up to date.</p></div>{shot(first[1], "back") + shot(first[0], "front") if len(first) > 1 else shot(first[0], "one")}</div>'))
     for id, app in apps.items():
         about = f'<h1>{html.escape(app["name"])}</h1><p>{html.escape(app["line"])}</p>'
-        jobs.append((id, 1600, 440, f'<div class="wide" style="--tint:{app["tint"]};--two:{app["tint"]}"><div class=say>{about}</div><span class="lit big"><img src="{icon(id)}"></span></div>'))
+        jobs.append((id, 1600, 440, f'<div class=wide><div class=say><img src="{icon(id)}">{about}</div>{shot(id, "one")}</div>'))
         plain = lambda text: html.escape(re.sub(r'`|\*\*|\[(.+?)\]\(.+?\)', lambda m: m[1] or '', text))
         cards = [f'<div><b>{html.escape(part["name"])}</b>' + ''.join(f'<p>{plain(point)}</p>' for point in part['points']) + '</div>' for part in app['can']]
         if app.get('keys'): cards.append('<div><b>Keys</b>' + ''.join(f'<p class=key>{html.escape(key["does"])}<i>{" ".join(f"<kbd>{html.escape(one)}</kbd>" for one in key["key"].split(" + "))}</i></p>' for key in app['keys']) + '</div>')

@@ -1,3 +1,9 @@
+## 1.0.1
+- No more wrong movies: "Toy Story 4" does not show up under "Toy Story", and never as the best match
+- Sources stand in parts, 4K first, then 1080p and so on
+- Comet is set up with one press, with a TorBox key or without one, also without a Stremio account
+- "Watch along" on a friend's link opens Movies by itself, even when it was closed
+
 ## 1.0.0
 - The first version: search in your own words, "Pick for me", "Surprise me", and sources sorted with the best one first
 - Say how you want to feel, and films that do it come up, each with a few words on why
