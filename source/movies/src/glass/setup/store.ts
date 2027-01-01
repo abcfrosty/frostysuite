@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { companion } from '../companion';
-import { hasStreams } from './needed';
+import { getPlainComet, hasStreams, needsSetup } from './needed';
 
 // The first setup for somebody new: what Movies needs to play something. It opens over any screen with openSetup(),
 // and goes on while it is closed, because the person is on TorBox's page in the browser meanwhile.
@@ -8,8 +8,8 @@ import { hasStreams } from './needed';
 type Started = { device: string, code: string, page: string, every: number, seconds: number };
 type Waited = { state: 'waiting' | 'over' } | { state: 'connected', key: string, paid: boolean };
 
-export type Step = 'start' | 'asking' | 'waiting' | 'free' | 'adding' | 'done';
-type Setup = { open: boolean, step: Step, code: string, page: string, problem: string };
+export type Step = 'start' | 'checking' | 'asking' | 'waiting' | 'free' | 'adding' | 'done';
+type Setup = { open: boolean, later: boolean, step: Step, code: string, page: string, problem: string };
 
 // The project's own server, and the one of ElfHosted for when it is down. Both are public and free.
 const COMETS = [
@@ -18,9 +18,9 @@ const COMETS = [
 ];
 const OFFLINE = 'The companion does not answer. Close Movies and open it again.';
 
-let setup: Setup = { open: false, step: 'start', code: '', page: '', problem: '' };
+let setup: Setup = { open: false, later: false, step: 'start', code: '', page: '', problem: '' };
 let run = 0;
-// TorBox gives the key only once, so it stays here until Comet has it. It is never written down by us.
+// A key, or nothing for Comet without one. TorBox gives it only once, so it stays here until Comet has it. It is never written down by us.
 let key = '';
 const listeners = new Set<() => void>();
 
@@ -49,8 +49,12 @@ const pause = (seconds: number) => new Promise<void>((resolve) => {
     window.addEventListener('focus', end);
 });
 
-const fetchComet = async (settings: string) => {
-    for (const { url, id } of COMETS) {
+const toSettings = () => btoa(JSON.stringify(key !== '' ? { debridServices: [{ service: 'torbox', apiKey: key }] } : { debridServices: [], enableTorrent: true }));
+
+const fetchComet = async () => {
+    const settings = toSettings();
+    // The one of ElfHosted finds nothing without a key.
+    for (const { url, id } of key !== '' ? COMETS : COMETS.slice(0, 1)) {
         const transportUrl = `${url}/${settings}/manifest.json`;
         try {
             const response = await fetch(transportUrl, { signal: AbortSignal.timeout(15000) });
@@ -63,18 +67,46 @@ const fetchComet = async (settings: string) => {
     throw new Error('Comet does not answer right now. Try again in a few minutes.');
 };
 
+const getProfile = async () => ((await window.core!.getState('ctx')) as { profile: Profile }).profile;
+
 const addComet = async () => {
     set({ step: 'adding', problem: '' });
     try {
-        const addon = await fetchComet(btoa(JSON.stringify({ debridServices: [{ service: 'torbox', apiKey: key }] })));
+        const addon = await fetchComet();
         await window.core!.dispatch({ action: 'Ctx', args: { action: 'InstallAddon', args: { ...addon, flags: { official: false, protected: false } } } });
-        const { profile } = (await window.core!.getState('ctx')) as { profile: Profile };
+        const profile = await getProfile();
         if (!profile.addons.some(({ transportUrl }) => transportUrl === addon.transportUrl)) throw new Error('Comet could not be added. Try again.');
+        // With a key now: the one without would only bring everything twice.
+        const plain = key !== '' ? getPlainComet({ ...profile, addons: profile.addons.filter(({ transportUrl }) => transportUrl !== addon.transportUrl) } as Profile) : null;
+        if (plain !== null) await window.core!.dispatch({ action: 'Ctx', args: { action: 'UninstallAddon', args: plain } });
         key = '';
         set({ step: 'done' });
     } catch (error) {
         set({ problem: (error as Error).message });
     }
+};
+
+// With a key somebody typed in, or with none at all.
+export const addWith = async (typed: string) => {
+    const mine = ++run;
+    key = typed.trim();
+    if (key === '') return addComet();
+    set({ step: 'checking', problem: '' });
+    try {
+        const { paid } = await companion<{ paid: boolean }>('/torbox/plan', { key });
+        if (mine !== run) return;
+        if (paid) await addComet();
+        else set({ step: 'free' });
+    } catch (error) {
+        if (mine === run) set({ step: 'start', problem: words(error) });
+    }
+};
+
+// Back to the field, also from waiting for TorBox's page.
+export const startOver = () => {
+    run++;
+    key = '';
+    set({ step: 'start', problem: '' });
 };
 
 // Ends with the key, or with the words for what went wrong.
@@ -108,7 +140,7 @@ export const connectTorbox = async (show: (page: string) => void) => {
                 return;
             }
         }
-        set({ step: 'start', problem: 'The code ran out. Press Connect for a new one.' });
+        set({ step: 'start', problem: 'The code ran out. Log in once more for a new one.' });
     } catch (error) {
         if (mine === run) set({ step: 'start', problem: words(error) });
     }
@@ -127,6 +159,12 @@ export const goOn = async () => {
     }
 };
 
-export const openSetup = () => set({ open: true });
+export const openSetup = () => set({ open: true, ...(setup.step === 'done' ? { step: 'start' as Step } : {}) });
+// For places outside the app's own React tree, where its hooks don't work.
+export const openIfNeeded = async () => {
+    if (needsSetup(await getProfile())) openSetup();
+};
 export const closeSetup = () => set({ open: false });
+// One question at a time: while a friend's link asks for an answer, this waits behind it.
+export const setupLater = (later: boolean) => set({ later });
 export const useSetup = () => useSyncExternalStore(subscribe, () => setup);

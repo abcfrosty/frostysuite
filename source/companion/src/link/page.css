@@ -11,8 +11,6 @@ body {
 #glow { position: fixed; inset: -15%; z-index: -1; width: 130%; height: 130%; object-fit: cover; filter: blur(60px) saturate(1.5); opacity: .32; pointer-events: none; }
 #status { position: fixed; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); padding: 9px 18px; border-radius: 99px; background: rgba(28, 31, 37, .94); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 8px 24px rgba(0, 0, 0, .4); font-size: 15px; }
 h1 { font-size: 23px; line-height: 1.2; font-weight: 650; text-align: center; overflow-wrap: anywhere; }
-h2 { margin-top: 10px; font-size: 17px; font-weight: 650; }
-ol { display: flex; flex-direction: column; gap: 6px; padding-left: 24px; color: var(--soft); }
 p { color: var(--soft); text-align: center; overflow-wrap: anywhere; }
 main, form { width: 100%; max-width: 420px; margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 section { width: 100%; display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
@@ -22,12 +20,18 @@ section { width: 100%; display: flex; flex-direction: column; gap: 14px; margin-
 .keys { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 2px 0 6px; }
 .row { display: flex; align-items: center; gap: 12px; }
 .card { padding: 12px; border-radius: 24px; background: rgba(255, 255, 255, .07); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); }
+#on-pc { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#missing { display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+#missing p { font-size: 15px; }
+#missing p a { color: inherit; }
 .label { display: flex; justify-content: space-between; padding: 0 6px 10px; color: var(--soft); font-size: 15px; }
 
 button, .wide {
     position: relative; display: flex; align-items: center; justify-content: center; border: 0; color: inherit; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
     background: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); transition: transform .18s var(--ease), background-color .18s;
 }
+button.link { align-self: center; padding: 8px 14px; border-radius: 12px; font-size: 15px; font-weight: 500; color: var(--soft); background: none; box-shadow: none; }
+button.link:hover { color: #fff; }
 button:active, .wide:active { transform: scale(.94); background: rgba(255, 255, 255, .2); }
 button:focus-visible, .wide:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 button:disabled { opacity: .4; }

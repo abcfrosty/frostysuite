@@ -43,7 +43,8 @@ pub const OUTSIDE: &str = "";
 /// Whether this address may be asked at all. `first` is the one we made ourselves, the others came from GitHub.
 fn allowed(url: &Url, repo: &str, first: bool) -> bool {
     if url.scheme() != "https" || url.port().is_some() || !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() { return false; }
-    if repo == OUTSIDE { return first && crate::apps::APPS.iter().filter_map(|app| app.need.as_ref()?.setup.as_ref()).any(|setup| setup.address == url.as_str()); }
+    // GitHub leads on to its own store. What comes from there has to match the sum we know, like everything.
+    if repo == OUTSIDE { return if !first { url.host_str().is_some_and(|host| STORES.contains(&host)) } else { crate::apps::APPS.iter().filter_map(|app| app.need.as_ref()?.setup.as_ref()).any(|setup| setup.address == url.as_str()) }; }
     let path = url.path();
     // Written out dots are already gone in a parsed address, hidden ones are not wanted either.
     let clean = !path.contains('%') && !path.contains("//") && !path.contains('\\');

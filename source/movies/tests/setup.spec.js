@@ -26,3 +26,20 @@ describe('the first setup', () => {
         expect(hasComet(profile([addon('Cometa films', ['stream'])]))).toBe(false);
     });
 });
+
+describe('Comet without a key', () => {
+    const { getPlainComet } = require('./movies.load')()('setup/needed');
+    const comet = (settings) => ({ ...addon('Comet | X', ['stream']), transportUrl: `https://comet.test/${btoa(JSON.stringify(settings))}/manifest.json` });
+    const plain = comet({ debridServices: [], enableTorrent: true });
+    const full = comet({ debridServices: [{ service: 'torbox', apiKey: 'made-up' }] });
+
+    it('is told apart from one with a key', () => {
+        expect(getPlainComet(profile([...stremios, plain]))).toBe(plain);
+        expect(getPlainComet(profile([full]))).toBe(null);
+        expect(getPlainComet(profile([plain, full]))).toBe(null);
+        expect(getPlainComet(profile([addon('Comet', ['stream'])]))).toBe(null);
+        expect(getPlainComet(profile(stremios))).toBe(null);
+    });
+
+    it('is enough to watch', () => expect(needsSetup(profile([...stremios, plain]))).toBe(false));
+});

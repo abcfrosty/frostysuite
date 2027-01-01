@@ -14,6 +14,9 @@ static CLOSING: AtomicBool = AtomicBool::new(false);
 /// Set when Windows' list of apps sent somebody here to uninstall.
 static LEAVING: AtomicBool = AtomicBool::new(false);
 
+/// The other program it works with.
+#[derive(Serialize)]
+struct Need { name: &'static str, text: &'static str, missing: bool }
 #[derive(Serialize)]
 struct Card {
     id: &'static str, name: &'static str, line: &'static str, tint: &'static str,
@@ -22,7 +25,7 @@ struct Card {
     installed: bool, version: Option<String>, update: Option<String>,
     size: Option<u64>, can_add: bool, why: Option<String>,
     note: Option<String>, bad: bool,
-    need: Option<(&'static str, &'static str)>,
+    need: Option<Need>,
     /// Installed, but files are missing.
     broken: bool,
     /// How it is now, or what is ticked before it is there.
@@ -33,7 +36,7 @@ struct Card {
 #[derive(Serialize)]
 struct View {
     here: bool, version: String, update: Option<String>, restart: bool, checked: u64, looking: bool, trouble: Option<String>,
-    busy: Option<String>, at: Option<String>, part: f64, share: f64, stop: bool, leaving: bool, note: Option<String>, bad: bool, folder: Option<String>, whole_folder: String, apps: Vec<Card>,
+    busy: Option<String>, at: Option<String>, part: f64, share: f64, stop: bool, helping: bool, turn: bool, leaving: bool, note: Option<String>, bad: bool, folder: Option<String>, whole_folder: String, apps: Vec<Card>,
 }
 
 #[tauri::command(async)]
@@ -60,14 +63,14 @@ fn view() -> View {
             note: note.filter(|_| !(is_own && installed && !bad)), bad,
             broken: part.is_some() && !work::whole(app),
             choice: if installed { work::Choice::now(app) } else { work::Choice::first(app) }, startup: app.startup.as_ref().map(|startup| startup.why),
-            need: app.need.as_ref().filter(|_| work::need_missing(app)).map(|need| (need.text, need.button)),
+            need: app.need.as_ref().map(|need| Need { name: need.name, text: need.text, missing: work::need_missing(app) }),
         }
     }).collect();
     let (note, bad) = status.notes.get(SELF).cloned().map_or((None, false), |(text, bad)| (Some(text), bad));
     View {
         here: here.suite.is_some() && places.exe().is_file(), version: here.suite.unwrap_or(crate::version().into()), update, restart: status.restart, checked: here.checked,
         looking: status.looking, trouble: status.trouble.clone(), busy: status.busy.clone(), at: status.busy.as_ref().map(|_| status.app.clone()),
-        part: if status.total == 0 { 0.0 } else { (status.done as f64 / status.total as f64).min(1.0) }, share: if status.span == 0 { 0.0 } else { (status.done.saturating_sub(status.from) as f64 / status.span as f64).min(1.0) }, stop: status.stop, leaving: LEAVING.load(Ordering::SeqCst), note, bad, apps: cards,
+        part: if status.total == 0 { 0.0 } else { (status.done as f64 / status.total as f64).min(1.0) }, share: if status.span == 0 { 0.0 } else { (status.done.saturating_sub(status.from) as f64 / status.span as f64).min(1.0) }, stop: status.stop, helping: status.helping, turn: status.turn, leaving: LEAVING.load(Ordering::SeqCst), note, bad, apps: cards,
         // Only the end of it, the whole path is under the mouse.
         folder: CHOSEN.load(Ordering::SeqCst).then(|| { let parts: Vec<String> = places.root.iter().map(|part| part.to_string_lossy().into_owned()).filter(|part| part != "\\").collect(); parts[parts.len().saturating_sub(2)..].join(" \u{203a} ") }), whole_folder: places.root.display().to_string(),
     }
@@ -94,10 +97,17 @@ fn failed(id: &str, result: Result<(), String>) { if let Err(text) = result { wo
 fn look() { work::look(); }
 #[tauri::command(async)]
 fn install(app: AppHandle, ids: Vec<String>, choices: BTreeMap<String, work::Choice>, all: bool) -> bool { job(app, "Getting ready", move || {
-    work::install(&ids, all, &choices);
+    let (packs, own): (Vec<_>, Vec<_>) = ids.into_iter().partition(|id| apps::find(id).is_some_and(|app| matches!(app.kind, Kind::Pack { .. })));
+    work::install(&packs, all, &choices);
     if STOP.load(Ordering::SeqCst) { return; }
-    // Somebody new has an app that cannot play yet, so what it needs comes right after it.
-    for app in ids.iter().filter_map(|id| apps::find(id)).filter(|app| app.need.as_ref().is_some_and(|need| need.setup.is_some()) && Installed::load(&places::get().root).apps.contains_key(app.id)) { work::help(app); }
+    // Then what they need. An app with its own installer starts right away, so it has to find that there already.
+    for app in packs.iter().chain(&own).filter_map(|id| apps::find(id)).filter(|app| app.need.as_ref().is_some_and(|need| need.setup.is_some()) && (matches!(app.kind, Kind::Own { .. }) || work::installed(app))) {
+        work::help(app);
+        if CLOSING.load(Ordering::SeqCst) { return; }
+        // "Skip" is only about this one.
+        STOP.store(false, Ordering::SeqCst);
+    }
+    if !own.is_empty() { work::install(&own, false, &choices); }
 }) }
 #[tauri::command(async)]
 fn remove(app: AppHandle, id: String) -> bool { work::status().notes.remove(&id); job(app, "Getting ready", move || { let result = work::remove(&id); failed(&id, result) }) }
@@ -220,8 +230,8 @@ pub fn run(leaving: bool) {
         .setup(move |app| {
             std::thread::spawn(work::look);
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                .title("Frostysuite").window_classname(CLASS).inner_size(940.0, 700.0).resizable(false).maximizable(false).center()
-                .decorations(false).shadow(true).visible(false).background_color(tauri::window::Color(8, 9, 11, 255)).data_directory(data).build()?;
+                .title("Frostysuite").window_classname(CLASS).inner_size(940.0, 548.0).resizable(false).maximizable(false).center()
+                .decorations(false).shadow(true).visible(false).background_color(tauri::window::Color(17, 18, 20, 255)).data_directory(data).build()?;
             // Shown as soon as the page has painted. Should that never come, it shows anyway.
             std::thread::spawn(move || { std::thread::sleep(Duration::from_secs(4)); if !window.is_visible().unwrap_or(true) { let _ = window.show(); } });
             Ok(())

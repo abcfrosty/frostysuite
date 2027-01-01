@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useDiscord, usePlatform, useSettings, useToast } from 'stremio/common';
 import { Toggle } from 'stremio/components';
 import { LetterboxdPanel } from 'stremio/glass/letterboxd';
-import { hasComet, needsSetup, openSetup } from 'stremio/glass/setup';
+import { getPlainComet, hasComet, needsSetup, openSetup } from 'stremio/glass/setup';
 import { TmdbKeyField } from 'stremio/glass/movies';
 import { Group, Row, RowButton } from '../components';
 
@@ -53,8 +53,8 @@ const Integrations = ({ profile, trakt }: Props) => {
             {
                 hasComet(profile) || needsSetup(profile) ?
                     <Group title={'Sources'}>
-                        <Row rowId={'sources'} label={'TorBox and Comet'} state={hasComet(profile) ? 'Connected' : 'Not connected yet'} icon={'addons'} stackOnPhone={true}>
-                            {needsSetup(profile) ? <RowButton label={'Set up'} onClick={openSetup} /> : null}
+                        <Row rowId={'sources'} label={'Comet'} state={getPlainComet(profile) !== null ? 'Added, without TorBox' : hasComet(profile) ? 'Added' : 'Finds the sources. Not added yet'} icon={'addons'} stackOnPhone={true}>
+                            {needsSetup(profile) ? <RowButton label={'Set up'} onClick={openSetup} /> : getPlainComet(profile) !== null ? <RowButton label={'Add TorBox key'} onClick={openSetup} /> : null}
                         </Row>
                     </Group>
                     :

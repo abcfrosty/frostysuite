@@ -13,6 +13,7 @@ import { needsSetup, openSetup } from 'stremio/glass/setup';
 import { SourceList, useLastSource, useSources } from 'stremio/glass/sources';
 import SourceFilters, { ViewSwitch } from 'stremio/glass/sources/SourceFilters';
 import type { Source } from 'stremio/glass/sources';
+import type { Wanted } from 'stremio/glass/sources/wanted';
 import useSourceView from 'stremio/glass/sources/useSourceView';
 import Panel from '../Panel';
 import useEpisodeNavigation from '../useEpisodeNavigation';
@@ -31,18 +32,19 @@ type Props = {
     videoId?: string | null,
     title?: string,
     downloadItem?: DownloadsItem | null,
+    wanted?: Wanted | null,
     onBack?: () => void,
     onEpisodeSearch?: (season: number, episode: number) => void,
     onDownload?: (stream: Stream, addon: Addon, season: boolean) => void,
     downloadActions?: DownloadActions,
 };
 
-const Streams = ({ streams, video, type, canMarkWatched, metaId, videoId = null, title, downloadItem = null, onBack, onEpisodeSearch, onDownload, downloadActions }: Props) => {
+const Streams = ({ streams, video, type, canMarkWatched, metaId, videoId = null, title, downloadItem = null, wanted = null, onBack, onEpisodeSearch, onDownload, downloadActions }: Props) => {
     const { t } = useTranslation();
     const profile = useProfile();
     const goBack = useGoBack();
     const { openVideos } = useEpisodeNavigation();
-    const sources = useSources(streams);
+    const sources = useSources(streams, wanted);
     const view = useSourceView(sources, video?.id ?? '');
     const { loadingCount, total } = sources;
     const { last, remember } = useLastSource(metaId);

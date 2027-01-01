@@ -22,7 +22,8 @@ const isModalOpen = () => Array.from(document.querySelectorAll('.modals-containe
 const SearchHost = () => {
     const { open, text, typed } = useSearchOverlay();
     const pickOpen = usePickOpen();
-    const setupOpen = useSetup().open;
+    const setup = useSetup();
+    const setupOpen = setup.open && !setup.later;
     const location = useLocation();
     const { handlePlayUrl } = usePlayUrl();
 

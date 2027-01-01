@@ -342,3 +342,56 @@ describe('what the play button starts', () => {
         expect(order(streams, null, 'e1').map(([group]) => group)).toEqual(['TOP', 'TOP', 'LOW']);
     });
 });
+
+describe('the wrong movie', () => {
+    const { judge, toWanted } = load(path.join(folder, 'wanted.ts'));
+    const movie = (name, releaseInfo) => toWanted({ type: 'movie', name, releaseInfo });
+    const TOY = movie('Toy Story', '1995');
+    const check = (wanted, verdict, releases) => releases.forEach((release) => expect([release, judge([release], wanted)]).toEqual([release, verdict]));
+
+    test('another part of the series is never offered', () => {
+        check(TOY, 'other', [
+            'Toy.Story.4.2019 [10Bit SDR] [2160p.BluRay.H265.AC3-AS76-FT] [Dubbed]', 'Toy.Story.2.1999.1080p.BluRay.mkv', 'Toy Story 3 1080p.mkv',
+            'Toy.Story.III.2160p.mkv', 'Toy.Story.of.Terror.2013.1080p.mkv', 'Toy.Story.S01E02.1080p.mkv', 'Toy Story Part 3 1080p',
+        ]);
+        check(movie('The Matrix', '1999'), 'other', ['The.Matrix.Reloaded.2003.2160p.mkv', 'Матрица Перезагрузка 2003 1080p.mkv', 'The.Matrix.Resurrections.2021.mkv']);
+        check(movie('Toy Story 4', '2019'), 'other', ['Toy.Story.1995.1080p.mkv', 'Toy.Story.3.1080p.mkv']);
+        check(movie('Blade Runner', '1982'), 'other', ['Blade.Runner.2049.2017.2160p.mkv']);
+        check(movie('Dune', '2021'), 'other', ['Dune.1984.1080p.mkv', 'Dune.Part.Two.2024.2160p.mkv']);
+    });
+
+    test('the right one stays, however it is written', () => {
+        check(TOY, null, ['Toy.Story.1995.2160p.UHD.BluRay.mkv', 'Toy Story (1995) 1080p', 'Toy.Story.2160p.BluRay.mkv', 'Toy.Story.1.1995.1080p.mkv', '[site] Toy_Story_1995_3D.mkv', 'Juguetes.1995.1080p.mkv', 'Toy.Story.1995.Remastered.2010.mkv', 'Toy Story 1-4 1995-2019 1080p', 'Toy.Story.5.1.1080p.mkv']);
+        check(movie('Toy Story 4', '2019'), null, ['Toy.Story.4.2019.2160p.mkv', 'Toy.Story.4.1080p.mkv']);
+        check(movie('1917', '2019'), null, ['1917.2019.2160p.mkv', '1917.1080p.BluRay.mkv', '1917.2020.1080p.mkv']);
+        check(movie('2001: A Space Odyssey', '1968'), null, ['2001.A.Space.Odyssey.1968.2160p.mkv', '2001.A.Space.Odyssey.REMASTERED.1080p.mkv']);
+        check(movie('Blade Runner 2049', '2017'), null, ['Blade.Runner.2049.2017.mkv', 'Blade.Runner.2049.2160p.mkv']);
+        check(movie('Rocky II', '1979'), null, ['Rocky.2.1979.1080p.mkv', 'Rocky.II.1080p.mkv']);
+        check(movie('Amélie', '2001'), null, ['Amelie.2001.1080p.mkv', 'Le.Fabuleux.Destin.2001.mkv']);
+        check(movie('Toy Story', null), null, ['Toy.Story.1995.mkv']);
+    });
+
+    test('a doubt stays in the list, below the sure ones', () => {
+        check(TOY, 'unsure', ['Toy.Story.Toons.1080p.mkv', 'movie.mkv']);
+        expect(judge(['movie.mkv', 'Toy.Story.1995.1080p'], TOY)).toBe(null);
+        expect(judge(['movie.mkv', 'Toy.Story.4.2019.1080p'], TOY)).toBe('other');
+        expect(judge([], TOY)).toBe(null);
+        const show = toWanted({ type: 'series', name: 'Severance', releaseInfo: '2022-' }, { season: 2, episode: 3 });
+        check(show, null, ['Severance.S02E03.1080p.mkv', 'Severance.S02.1080p', 'Severance.S02E01-E05.1080p', 'Severance.S02E01-05.mkv']);
+        check(show, 'unsure', ['Severance.S02E04.1080p.mkv', 'Severance.S01E03.mkv']);
+    });
+
+    test('it is hidden with the reason, also when it was played by mistake', () => {
+        const make = (release, extra) => ({ name: 'Comet 2160p', description: `${release}\n💾 4 GB`, url: release, ...extra });
+        const { ranked, hidden } = organizeSources([group('one', [make('Toy.Story.4.2019.2160p.mkv', { lastUsed: true }), make('Toy.Story.1995.1080p.mkv')])], RULES, TOY);
+        expect(ranked.map(({ stream }) => stream.url)).toEqual(['Toy.Story.1995.1080p.mkv']);
+        expect(hidden[0].hiddenBecause).toBe('Another movie');
+    });
+
+    test('a torrent that many share goes before a sharper one that nobody does', () => {
+        const torrent = (release, people, gb) => ({ name: release, description: `${release}\n${people === null ? '' : `👤 ${people} `}💾 ${gb} GB`, infoHash: release });
+        expect(names(organizeSources([group('one', [
+            torrent('Toy.Story.1995.2160p.A.mkv', null, 70), torrent('Toy.Story.1995.2160p.B.mkv', 3, 20), torrent('Toy.Story.1995.1080p.C.mkv', 300, 4), torrent('Toy.Story.1995.2160p.D.mkv', 0, 9), torrent('Toy.Story.1995.2160p.E.mkv', 60, 12),
+        ])], RULES, TOY).ranked).map((name) => name.slice(-5, -4))).toEqual(['E', 'C', 'B', 'A', 'D']);
+    });
+});

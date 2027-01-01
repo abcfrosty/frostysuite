@@ -62,7 +62,7 @@ pub struct App {
 
 pub static APPS: &[App] = &[
     App {
-        id: "movies", name: "Movies", line: "Films and shows in a clean, fast player.", tint: "#3f9dff",
+        id: "movies", name: "Movies", line: "Films and shows, clean and fast.", tint: "#3f9dff",
         kind: Kind::Pack {
             file: "Movies.pack",
             folders: &["companion", "movies"],
@@ -71,7 +71,7 @@ pub static APPS: &[App] = &[
             group: "FrostySuite.Movies", player_page: true,
         },
         need: Some(Need {
-            name: "Stremio", text: "Plays with the free Stremio app. Its setup opens too.", button: "Get Stremio",
+            name: "Stremio", text: "Movies plays with the free Stremio app.", button: "Get Stremio",
             page: "https://www.stremio.com/downloads", programs: &["Stremio/stremio-shell-ng.exe", "LNV/Stremio/stremio-shell-ng.exe"],
             // The version Movies is tried out with. The sum is the one Microsoft's winget list has for it too.
             setup: Some(Setup {
@@ -83,11 +83,16 @@ pub static APPS: &[App] = &[
         startup: Some(Startup { entry: "Frostysuite Movies", on: false, why: "Movies opens faster, and is ready when you want it on your phone." }),
     },
     App {
-        id: "clipper", name: "Clipper", line: "Press a key and the last moments on your screen are saved.", tint: "#ff4a72",
+        id: "clipper", name: "Clipper", line: "Press a key and keep what just happened.", tint: "#ff4a72",
         kind: Kind::Own { file: "Clipper.exe", folder: "Clipper", knows: "2.0.2" },
         need: Some(Need {
-            name: "OBS Studio", text: "Needs the free OBS Studio to record.", button: "Get OBS Studio",
-            page: "https://obsproject.com/download", programs: &["*/obs-studio/bin/64bit/obs64.exe"], setup: None,
+            name: "OBS Studio", text: "Clipper records with the free OBS Studio.", button: "Get OBS Studio",
+            page: "https://obsproject.com/download", programs: &["*/obs-studio/bin/64bit/obs64.exe"],
+            // The sum is the one GitHub and Microsoft's winget list have for it.
+            setup: Some(Setup {
+                address: "https://github.com/obsproject/obs-studio/releases/download/33.1.0/OBS-Studio-33.1.0-Windows-x64-Installer.exe", size: 194166512,
+                sha256: "dd4ad6c5de5ed5ed0883d96b7eb537dae3184b99e873c8d705895b7530d1171d",
+            }),
         }),
         desktop: true,
         startup: Some(Startup { entry: "Clipper", on: true, why: "Clipper can only save a moment while it is running." }),

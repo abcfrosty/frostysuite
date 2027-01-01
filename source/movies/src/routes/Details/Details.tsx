@@ -23,6 +23,7 @@ import useDirectEpisode from './useDirectEpisode';
 import useLiveChannel from './useLiveChannel';
 import useExternalPlayerCallback from './useExternalPlayerCallback';
 import useDetailsActions from './useDetailsActions';
+import { toWanted } from 'stremio/glass/sources/wanted';
 import usePrimaryAction from './usePrimaryAction';
 import useMetaLinks from 'stremio/common/useMetaLinks';
 import Background from './Background';
@@ -321,6 +322,7 @@ const Details = () => {
                             metaId={id}
                             videoId={streamPath?.id ?? null}
                             downloadItem={streamDownload}
+                            wanted={toWanted(metaItem, video)}
                             onEpisodeSearch={onEpisodeSearch}
                             onDownload={downloads.canAdd && online && !local ? onDownload : undefined}
                             downloadActions={downloads}

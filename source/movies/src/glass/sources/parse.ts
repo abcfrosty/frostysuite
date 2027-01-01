@@ -14,6 +14,8 @@ type SourceStream = Pick<Stream, 'name' | 'description'> & Partial<Omit<Stream, 
 type ParsedStream = {
     kind: SourceKind,
     release: string | null,
+    // Everything in the text that names a release, the file first.
+    names: string[],
     releaseKey: string | null,
     resolution: number | null,
     hdr: string[],
@@ -225,6 +227,7 @@ const parse = (stream: SourceStream): ParsedStream => {
     return {
         kind: isAction ? 'action' : isLink ? 'link' : 'video',
         release,
+        names: Array.from(new Set([...(release !== null ? [release] : []), ...releases])),
         releaseKey: release !== null && QUALITY_MARK.test(release) ? release.replace(VIDEO_EXTENSION, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') : null,
         resolution,
         hdr: hdr.length > 1 ? hdr.filter((kind) => kind !== 'HDR') : hdr,

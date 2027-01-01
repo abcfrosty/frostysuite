@@ -18,10 +18,10 @@
 </nav>
 
 <form id="door" hidden>
-    <h1>Type the code</h1>
+    <h1 id="door-title">Type the code</h1>
     <p id="door-text">It is under the picture on your PC.</p>
     <input id="code" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="xxxx-xxxx-xxxx" aria-label="Code">
-    <button class="wide" type="submit">Connect</button>
+    <button id="connect" class="wide" type="submit">Connect</button>
 </form>
 
 <main id="film" hidden>
@@ -52,20 +52,17 @@
 
     <section id="party" hidden>
         <p id="playing"></p>
-        <h2>Watch along in your movie app</h2>
-        <ol>
-            <li>Do this on the PC that has the same movie app as your friend.</li>
-            <li>Press Watch along. Movies opens and asks if you want to join.</li>
-            <li>Pick a source for the same title and press play. You stay in step from then on.</li>
-        </ol>
-        <a id="open" class="wide" hidden>Watch along</a>
-        <h2>It doesn't open?</h2>
-        <ol>
-            <li>Copy the link.</li>
-            <li>Start the movie app and play anything in it.</li>
-            <li>In the player press Together, paste the link and press Join.</li>
-        </ol>
-        <button id="copy" class="wide quiet">Copy the link</button>
+        <div id="on-pc">
+            <a id="open" class="wide">Watch along</a>
+            <button id="stuck" class="link" aria-expanded="false">Movies didn't open?</button>
+        </div>
+        <p id="on-phone" hidden>Open this link on the PC that has Movies.</p>
+        <div id="missing" class="card" hidden>
+            <p>Start Movies yourself, then press this.</p>
+            <a id="older" class="wide" target="_blank" rel="noopener">It's open now</a>
+            <p>No Movies on this PC yet? <a href="https://github.com/abcfrosty/frostysuite" target="_blank" rel="noopener noreferrer">Get it for free</a></p>
+        </div>
+        <button id="copy" class="link">Copy the link</button>
     </section>
 </main>
 <script src="/page.js"></script>

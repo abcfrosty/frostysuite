@@ -8,19 +8,16 @@
 <body>
 <header data-tauri-drag-region>
   <img src="icons/suite.png" alt="" data-tauri-drag-region><b data-tauri-drag-region>Frostysuite</b>
-  <button id="min" class="round" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
-  <button id="close" class="round" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  <button id="min" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+  <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
 </header>
 <main>
   <h1 id="title"></h1>
-  <p id="lead"></p>
   <p id="news" role="status" hidden></p>
-  <div id="apps"></div>
+  <div id="body"></div>
 </main>
-<footer class="glass">
-  <div id="foot"></div>
-</footer>
-<dialog id="ask" class="glass"><h2></h2><p></p><label class="tick" hidden><input type="checkbox"><i></i><span></span></label><div class="row"><button class="quiet" id="no"></button><button class="main" id="yes"></button></div></dialog>
+<footer id="foot"></footer>
+<dialog id="ask"><h2></h2><p></p><label class="tick" hidden><input type="checkbox"><i></i><span></span></label><div class="row"><button class="quiet" id="no"></button><button class="main" id="yes"></button></div></dialog>
 <script src="app.js"></script>
 </body>
 </html>

@@ -16,9 +16,9 @@ const SetupCard = ({ active }: { active: boolean }) => {
     const profile = useProfile();
     const [{ setupSeen, setupHidden }] = useGlassPrefs();
     const needed = needsSetup(profile);
-    const first = needed && active && !setupSeen && profile.auth !== null;
+    const first = needed && active && !setupSeen;
 
-    // Once by itself, right after the first login. After that it is only the card.
+    // Once by itself, also for a guest. After that it is only the card.
     useEffect(() => {
         if (!first) return;
         const timer = setTimeout(() => {
@@ -44,6 +44,6 @@ const SetupCard = ({ active }: { active: boolean }) => {
     );
 };
 
-export { hasComet, needsSetup } from './needed';
+export { getPlainComet, hasComet, needsSetup } from './needed';
 export { openSetup } from './store';
 export default SetupCard;

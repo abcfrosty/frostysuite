@@ -2,12 +2,13 @@
 use crate::places;
 use std::path::{Path, PathBuf};
 use windows::core::{w, Interface, HSTRING, PCWSTR};
-use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, HWND, MAX_PATH};
+use windows::Win32::Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_SUCCESS, HANDLE, HWND, MAX_PATH, WAIT_TIMEOUT};
 use windows::Win32::Storage::EnhancedStorage::PKEY_AppUserModel_ID;
 use windows::Win32::Storage::FileSystem::{GetDiskFreeSpaceExW, GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW, VS_FIXEDFILEINFO};
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, STGM_READ, StructuredStorage::PROPVARIANT};
 use windows::Win32::System::Registry::*;
-use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, IShellLinkW, FOS_FORCEFILESYSTEM, FOS_NOCHANGEDIR, FOS_PICKFOLDERS, SIGDN_FILESYSPATH, PropertiesSystem::IPropertyStore, ShellExecuteW, ShellLink, SLGP_RAWPATH};
+use windows::Win32::System::Threading::WaitForSingleObject;
+use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, IShellLinkW, FOS_FORCEFILESYSTEM, FOS_NOCHANGEDIR, FOS_PICKFOLDERS, SIGDN_FILESYSPATH, PropertiesSystem::IPropertyStore, ShellExecuteExW, ShellExecuteW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellLink, SLGP_RAWPATH};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub struct Link<'a> { pub name: &'a str, pub about: &'a str, pub program: PathBuf, pub words: &'a str, pub icon: PathBuf, pub group: &'a str }
@@ -101,6 +102,32 @@ pub fn set_startup(entry: &str, command: Option<&str>) -> Result<(), String> {
         let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, &off, &entry);
         if matches!(result, ERROR_SUCCESS | ERROR_FILE_NOT_FOUND) { Ok(()) } else { Err("Windows did not take the change.".into()) }
     }
+}
+
+/// Takes away that Windows opens `frostymovies:` links with this program. The companion writes that itself, see its scheme.rs.
+pub fn forget_links_to(program: &Path) {
+    let key = "Software\\Classes\\frostymovies";
+    let mut text = [0u16; 2048];
+    let mut size = size_of_val(&text) as u32;
+    unsafe {
+        if RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(format!("{key}\\shell\\open\\command")), PCWSTR::null(), RRF_RT_REG_SZ, None, Some(text.as_mut_ptr().cast()), Some(&mut size)) != ERROR_SUCCESS { return; }
+        let length = text.iter().position(|letter| *letter == 0).unwrap_or(0);
+        if String::from_utf16_lossy(&text[..length]).to_lowercase().starts_with(&format!("\"{}\"", program.display()).to_lowercase()) { let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &HSTRING::from(key)); }
+    }
+}
+
+/// A program that was started by way of Windows.
+pub struct Begun(HANDLE);
+impl Begun { pub fn ended(&self) -> bool { self.0.is_invalid() || unsafe { WaitForSingleObject(self.0, 0) } != WAIT_TIMEOUT } }
+impl Drop for Begun { fn drop(&mut self) { if !self.0.is_invalid() { unsafe { let _ = CloseHandle(self.0); } } } }
+
+/// Starts a setup like a double click does. Windows asks for permission when it needs that, and "No" there is an error here.
+pub fn run(path: &Path) -> Result<Begun, String> {
+    com();
+    let file = HSTRING::from(path.as_os_str());
+    let mut about = SHELLEXECUTEINFOW { cbSize: size_of::<SHELLEXECUTEINFOW>() as u32, fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC, lpFile: PCWSTR(file.as_ptr()), nShow: SW_SHOWNORMAL.0, ..Default::default() };
+    unsafe { ShellExecuteExW(&mut about) }.map_err(|error| error.to_string())?;
+    Ok(Begun(about.hProcess))
 }
 
 fn key() -> HSTRING { HSTRING::from(format!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{}", places::get().key)) }

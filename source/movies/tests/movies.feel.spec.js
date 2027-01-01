@@ -148,7 +148,7 @@ describe('what comes up', () => {
         const { answer } = fresh('movies/answer');
         const { described, person } = await answer('give me stuff that people l0ove os much and that will make me so sad and think about it for days but kinda recent');
         expect(person).toBeNull();
-        expect(described.parts.map(({ label }) => label)).toEqual(['Loved by many', 'Very sad', 'Stays with you', 'Since 2018']);
+        expect(described.parts.map(({ label }) => label)).toEqual(['Loved by many', 'Very sad', 'Stays with you', `Since ${new Date().getFullYear() - 8}`]);
         expect(described.items.map(({ name }) => name)).toContain('Past Lives');
     });
 });

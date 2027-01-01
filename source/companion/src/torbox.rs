@@ -14,6 +14,8 @@ type Problem = (StatusCode, &'static str);
 const OFFLINE: Problem = (StatusCode::BAD_GATEWAY, "TorBox did not answer. Check the internet connection and try again.");
 const STRANGE: Problem = (StatusCode::BAD_GATEWAY, "TorBox has a problem right now. Try again in a few minutes.");
 
+const UNKNOWN: Problem = (StatusCode::BAD_REQUEST, "TorBox doesn't know this key. Check that all of it was copied.");
+
 /// One question after the other.
 static ASKING: Mutex<()> = Mutex::new(());
 
@@ -109,20 +111,34 @@ async fn wait(Json(body): Json<Wait>) -> Result<Json<Waited>, Problem> {
 }
 
 /// The free plan may not be used by other apps.
-fn pays(key: &str) -> Result<bool, Problem> { ask(Ask::Me(key))?.1["data"]["plan"].as_i64().map(|plan| plan != 0).ok_or(STRANGE) }
+fn pays(key: &str) -> Result<bool, Problem> { paying(&ask(Ask::Me(key))?) }
+
+fn paying((status, answer): &(u16, Value)) -> Result<bool, Problem> {
+    if matches!(status, 401 | 403) || matches!(answer["error"].as_str(), Some("AUTH_ERROR" | "BAD_TOKEN" | "NO_AUTH")) { return Err(UNKNOWN); }
+    answer["data"]["plan"].as_i64().map(|plan| plan != 0).ok_or(STRANGE)
+}
 
 #[derive(Deserialize)]
 struct Plan { key: String }
 
 /// Asked again after somebody on the free plan took another one.
 async fn plan(Json(body): Json<Plan>) -> Result<Json<Value>, Problem> {
-    if !plain(&body.key) { return Err((StatusCode::BAD_REQUEST, "That is not a key of TorBox.")); }
+    if !plain(&body.key) { return Err((StatusCode::BAD_REQUEST, UNKNOWN.1)); }
     slow(move || Ok(json!({ "paid": pays(&body.key)? }))).await.map(Json)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_wrong_key_is_said_plainly() {
+        let wrong = json!({ "success": false, "error": "AUTH_ERROR", "detail": "...", "data": null });
+        assert_eq!(paying(&(403, wrong)), Err(UNKNOWN));
+        assert_eq!(paying(&(500, json!({ "data": null }))), Err(STRANGE));
+        assert_eq!(paying(&(200, json!({ "data": { "plan": 2 } }))), Ok(true));
+        assert_eq!(paying(&(200, json!({ "data": { "plan": 0 } }))), Ok(false));
+    }
 
     #[test]
     fn reads_what_torbox_says() {

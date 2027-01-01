@@ -138,7 +138,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
                 ...(shell.capabilities.mpvConfig ? [row(PAGES.PLAYER, 'mpvConfig', t('SETTINGS_MPV_CONFIG'), 'mpv config')] : []),
             ],
             [PAGES.INTEGRATIONS]: [
-                ...(hasComet(profile) || needsSetup(profile) ? [row(PAGES.INTEGRATIONS, 'sources', 'TorBox and Comet', 'sources debrid setup')] : []),
+                ...(hasComet(profile) || needsSetup(profile) ? [row(PAGES.INTEGRATIONS, 'sources', 'Comet', 'sources debrid setup torbox key')] : []),
                 row(PAGES.INTEGRATIONS, 'letterboxd', 'Letterboxd', 'watchlist ratings diary import'),
                 row(PAGES.INTEGRATIONS, 'tmdb', 'The movie database', 'tmdb key search actors studios'),
                 row(PAGES.INTEGRATIONS, 'trakt', t('SETTINGS_TRAKT'), 'scrobble sync', traktButton),

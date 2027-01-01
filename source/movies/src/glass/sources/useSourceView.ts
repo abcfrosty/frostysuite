@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
+import useGlassPrefs from '../prefs';
 import { formatResolution } from './describe';
+import { scoreQualityRule } from './organize';
 import type { Source } from './organize';
 import useSteadyOrder from './useSteadyOrder';
 import type { Sources } from './useSources';
@@ -23,6 +25,7 @@ const useSourceView = (sources: Sources, resetKey: string) => {
     const [view, setStoredView] = useState(readView);
     const [quality, setQuality] = useState<string | null>(null);
     const [addon, setAddon] = useState<string | null>(null);
+    const [{ streamQuality }] = useGlassPrefs();
     const steady = useSteadyOrder(sources.ranked, resetKey);
 
     const setView = useCallback((view: View) => {
@@ -50,13 +53,25 @@ const useSourceView = (sources: Sources, resetKey: string) => {
 
     const sections = useMemo((): SourceSection[] => {
         const matches = (source: Source) => (activeQuality === null || getQuality(source) === activeQuality) && (activeAddon === null || isFrom(source, activeAddon));
-        return view === 'ranked' ?
-            [{ key: 'ranked', name: null, sources: steady.sources.filter(matches) }]
-            :
-            sources.byAddon
-                .map(({ addon, name, sources }) => ({ key: addon.transportUrl, name, sources: sources.filter(matches) }))
-                .filter(({ sources }) => sources.length > 0);
-    }, [view, steady.sources, sources.byAddon, activeQuality, activeAddon]);
+        if (view === 'ranked') {
+            // One part for each quality, the sharpest or the wanted one first. Inside, the best one leads: what starts at once, then the rest.
+            const shown = steady.sources.filter(matches);
+            const parts = new Map<string, Source[]>();
+            shown.forEach((source) => {
+                const key = getQuality(source);
+                parts.set(key, [...(parts.get(key) ?? []), source]);
+            });
+            const order = ([source]: Source[]) => source.parsed.resolution ?? 0;
+            return Array.from(parts, ([key, sources]) => ({ key, name: parts.size > 1 ? key === OTHER ? 'Other' : key : null, sources }))
+                .sort((a, b) => Number(b.key !== OTHER) - Number(a.key !== OTHER) ||
+                    scoreQualityRule(order(b.sources), streamQuality) - scoreQualityRule(order(a.sources), streamQuality) || order(b.sources) - order(a.sources));
+        }
+        return sources.byAddon
+            .map(({ addon, name, sources }) => ({ key: addon.transportUrl, name, sources: sources.filter(matches) }))
+            .filter(({ sources }) => sources.length > 0);
+    }, [view, steady.sources, sources.byAddon, activeQuality, activeAddon, streamQuality]);
+
+    const ranked = useMemo(() => steady.sources.filter((source) => (activeQuality === null || getQuality(source) === activeQuality) && (activeAddon === null || isFrom(source, activeAddon))), [steady.sources, activeQuality, activeAddon]);
 
     return {
         view,
@@ -68,6 +83,7 @@ const useSourceView = (sources: Sources, resetKey: string) => {
         setAddon,
         count: all.length,
         sections,
+        ranked,
         listProps: steady.listProps,
         outdated: view === 'ranked' && steady.outdated,
         release: steady.release,

@@ -61,7 +61,11 @@ try {
 
     if ($Movies) {
         if ($last -and $last.parts.movies -and [version]$Movies -le [version]$last.parts.movies.version) { throw "Movies $($last.parts.movies.version) is out already. The new version must be higher." }
-        $files = @([pscustomobject]@{ Name = 'companion/frosty-companion.exe'; Path = "$suite\companion\frosty-companion.exe" },
+        # The fresh build, never the one in use here: that one is only replaced while Movies is closed, so it can be older.
+        $companion = Get-Item "$suite\companion\target\release\frosty-companion.exe"
+        $newer = Get-ChildItem "$suite\companion\src", "$suite\companion\Cargo.toml", "$suite\companion\tauri.conf.json" -Recurse -File -ErrorAction SilentlyContinue | Where-Object LastWriteTime -gt $companion.LastWriteTime
+        if ($newer) { throw "The companion is older than its code ($($newer.Name -join ', ')). Build it again." }
+        $files = @([pscustomobject]@{ Name = 'companion/frosty-companion.exe'; Path = $companion.FullName },
                    [pscustomobject]@{ Name = 'companion/tunnel/cloudflared.exe'; Path = "$suite\companion\tunnel\cloudflared.exe" },
                    [pscustomobject]@{ Name = 'movies/movies.ico'; Path = "$suite\movies\movies.ico" })
         $app = if ($App) { (Resolve-Path $App).Path.TrimEnd('\') } else { "$suite\movies\app" }

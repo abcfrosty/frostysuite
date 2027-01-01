@@ -3,7 +3,7 @@
     'use strict';
     const byId = (id) => document.getElementById(id);
     const WHY = {
-        wrong: 'That code is not right. It is new every time, so look at your PC again.',
+        wrong: 'That code is wrong or from an older link. It is new every time.',
         wait: 'Too many wrong codes. Try again in ten minutes.',
         full: 'Too many devices are connected already.',
         off: 'It was switched off on the PC. Start it there again and use the new code.',
@@ -33,6 +33,14 @@
     const show = (id, on) => { byId(id).hidden = !on; };
     const status = (text) => { byId('status').textContent = text; show('status', text !== ''); };
     const send = (message) => { if (socket && socket.readyState === 1) socket.send(JSON.stringify(message)); };
+
+    // A friend has no PC here to look at, and the next link brings its own code.
+    const over = () => {
+        byId('door-title').textContent = 'It\'s over';
+        byId('door-text').textContent = 'Your friend ended it. Ask for a new link.';
+        show('code', false);
+        show('connect', false);
+    };
 
     const askCode = (text) => {
         code = '';
@@ -83,6 +91,7 @@
             if (trip < clock.trip) clock = { trip, offset: message.s + trip / 2 - performance.now() };
         } else if (message.t === 'no') {
             askCode(WHY[message.why] || WHY.wrong);
+            if (role === 'friend' && message.why === 'off') over();
         } else if (message.t === 'state' || message.t === 'nothing') {
             state = message.t === 'state' ? message : null;
             expected = null;
@@ -137,11 +146,18 @@
         app: '',
         draw() {
             show('party', role === 'friend');
-            show('open', Boolean(party.app));
             if (role !== 'friend') return;
+            // A phone has no Movies to open. It can only hand the link on.
+            const phone = matchMedia('(hover: none) and (pointer: coarse)').matches;
+            show('on-pc', !phone);
+            show('on-phone', phone);
+            byId('copy').className = phone ? 'wide' : 'link';
             byId('playing').textContent = state === null ? '' : state.paused ? `Paused at ${time(state.timeMs)}` : 'Playing now';
-            // The companion on this PC opens the Movies window and passes the link on. A browser may not open the app's own page from here.
-            byId('open').href = `${party.app}/join#${encodeURIComponent(location.href)}`;
+            // Windows starts Movies for this kind of link, also when nothing of it runs yet.
+            byId('open').href = `frostymovies:join?${encodeURIComponent(location.href)}`;
+            // A Movies from before that only answers while it is open.
+            show('older', party.app !== '');
+            byId('older').href = `${party.app}/join#${encodeURIComponent(location.href)}`;
         },
     };
 
@@ -203,6 +219,22 @@
     };
     byId('volume').onchange = ({ target }) => { dragging = null; send({ do: 'volume', v: Number(target.value) }); };
 
+    // A browser doesn't tell whether a program opened. When this page still has the attention, probably none did.
+    let waiting = null;
+    const stuck = (on) => {
+        show('missing', on);
+        byId('stuck').setAttribute('aria-expanded', on);
+    };
+    byId('open').onclick = () => {
+        clearTimeout(waiting);
+        stuck(false);
+        waiting = setTimeout(() => { if (!document.hidden && document.hasFocus()) stuck(true); }, 2500);
+    };
+    byId('stuck').onclick = () => {
+        clearTimeout(waiting);
+        stuck(byId('missing').hidden);
+    };
+
     // Without https the clipboard is closed to pages, so the old way.
     byId('copy').onclick = () => {
         const field = document.createElement('textarea');
@@ -237,7 +269,7 @@
     });
     window.addEventListener('hashchange', () => {
         const next = location.hash.slice(1);
-        if (next && next !== code) { code = next; connect(); }
+        if (next && next !== code) location.reload();
     });
 
     if (code) { status('Connecting…'); connect(); } else askCode('');

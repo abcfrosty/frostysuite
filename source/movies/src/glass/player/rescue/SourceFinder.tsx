@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useCore } from 'stremio/core';
 import { getPlayOrder, getSourceLabel, useLastSource, useSources } from 'stremio/glass/sources';
 import type { Source } from 'stremio/glass/sources';
+import { toWanted } from 'stremio/glass/sources/wanted';
+import type { Wanted } from 'stremio/glass/sources/wanted';
 import { getHost } from './diagnose';
 import type { TroubleKind } from './diagnose';
 
@@ -31,6 +33,7 @@ const NO_STREAMS: MetaDetails['streams'] = [];
 const useStreams = ({ type, id, videoId }: Pick<Props, 'type' | 'id' | 'videoId'>) => {
     const core = useCore();
     const [streams, setStreams] = useState(NO_STREAMS);
+    const [wanted, setWanted] = useState<Wanted | null>(null);
     const [asked, setAsked] = useState(false);
 
     useEffect(() => {
@@ -46,7 +49,11 @@ const useStreams = ({ type, id, videoId }: Pick<Props, 'type' | 'id' | 'videoId'
         const matches = ({ selected }: MetaDetails) => selected?.metaPath?.id === id && selected?.streamPath?.id === videoId;
         const read = async () => {
             const state = await core.transport.getState('meta_details') as MetaDetails;
-            if (active && matches(state)) setStreams(state.streams);
+            if (active && matches(state)) {
+                const meta = state.metaItem?.content.type === 'Ready' ? state.metaItem.content.content : null;
+                setWanted(toWanted(meta, meta?.videos?.find((video) => video.id === videoId)));
+                setStreams(state.streams);
+            }
             return state;
         };
         const onState = (models: string[]) => {
@@ -73,14 +80,14 @@ const useStreams = ({ type, id, videoId }: Pick<Props, 'type' | 'id' | 'videoId'
         };
     }, [core, type, id, videoId]);
 
-    return { streams, asked };
+    return { streams, asked, wanted };
 };
 
 const needsServer = ({ infoHash, url }: Stream) => typeof infoHash === 'string' || url?.startsWith('magnet:') === true;
 
 const SourceFinder = ({ type, id, videoId, kind, failed, isTried, onResult }: Props) => {
-    const { streams, asked } = useStreams({ type, id, videoId });
-    const { ranked, addons, loadingCount } = useSources(streams);
+    const { streams, asked, wanted } = useStreams({ type, id, videoId });
+    const { ranked, addons, loadingCount } = useSources(streams, wanted);
     const { last, remember } = useLastSource(id);
     const [waited, setWaited] = useState(0);
 

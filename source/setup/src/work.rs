@@ -17,6 +17,10 @@ pub struct Status {
     pub span: u64,
     /// Whether it can be stopped at this moment.
     pub stop: bool,
+    /// Another program an app needs is being fetched or set up, not the app itself.
+    pub helping: bool,
+    /// Its setup is open and waits for the person.
+    pub turn: bool,
     pub app: String,
     /// What happened to each app last, and whether that is bad news.
     pub notes: BTreeMap<String, (String, bool)>,
@@ -84,7 +88,7 @@ pub fn own_place(app: &App) -> Option<PathBuf> {
 pub fn own_installed(app: &App) -> Option<PathBuf> { own_place(app).filter(|path| path.is_file()) }
 /// Whether the installed one understands what we ask of it. An older one would just open its window.
 fn understands(app: &App, exe: &Path) -> bool { matches!(app.kind, Kind::Own { knows, .. } if shell::version_of(exe).is_some_and(|version| !state::newer(knows, &version))) }
-fn installed(app: &App) -> bool { own_installed(app).is_some() || Installed::load(&places::get().root).apps.contains_key(app.id) }
+pub fn installed(app: &App) -> bool { own_installed(app).is_some() || Installed::load(&places::get().root).apps.contains_key(app.id) }
 pub fn need_missing(app: &App) -> bool { app.need.as_ref().is_some_and(|need| !need.programs.iter().any(|program| match program.strip_prefix("*/") { Some(program) => places::get().shared.join(program), None => places::get().programs.join(program) }.is_file())) }
 
 /// Fetches the setup of the program an app needs from its makers and opens it. The person goes through it.
@@ -93,12 +97,18 @@ pub fn help(app: &App) {
     let Some(need) = app.need.as_ref().filter(|_| need_missing(app)) else { return };
     let Some(setup) = &need.setup else { return shell::page(need.page) };
     status().notes.remove(app.id);
-    match run_setup(app, need, setup) {
+    status().helping = true;
+    let result = run_setup(app, need, setup);
+    { let mut status = status(); (status.helping, status.turn) = (false, false); }
+    match result {
         Ok(()) => {}
         Err(text) if text == STOPPED => {}
+        Err(text) if text == NOT_BEGUN => note(app.id, format!("The setup of {} was not allowed to start. Press \"{}\" to try again.", need.name, need.button), true),
         Err(_) => { note(app.id, format!("{} could not be fetched from here, so its page is open in your browser.", need.name), true); shell::page(need.page); }
     }
 }
+
+const NOT_BEGUN: &str = "not begun";
 
 fn run_setup(app: &App, need: &apps::Need, setup: &apps::Setup) -> Result<(), String> {
     let mut expected = Asset { size: setup.size, sha256: setup.sha256.into() };
@@ -110,10 +120,12 @@ fn run_setup(app: &App, need: &apps::Need, setup: &apps::Setup) -> Result<(), St
     tell(format!("Downloading {}", need.name), true);
     net::download(setup.address, net::OUTSIDE, &path, &expected, &mut |size| status().done = size).map_err(|fail| match fail { Fail::Say(text) => text, Fail::Nothing => String::new() })?;
     { let mut status = status(); (status.done, status.total) = (0, 0); }
-    tell(format!("Go through the {} setup, it is open now", need.name), true);
-    let mut child = Command::new(&path).spawn().map_err(|error| error.to_string())?;
+    tell(format!("The {} setup is open", need.name), true);
+    // By way of Windows, so it can ask for permission: OBS Studio goes to the programs of the whole PC.
+    let begun = shell::run(&path).map_err(|_| { let _ = std::fs::remove_file(&path); NOT_BEGUN.to_string() })?;
+    status().turn = true;
     // Nobody is held up by a setup that stays open.
-    while !STOP.load(Ordering::SeqCst) && matches!(child.try_wait(), Ok(None)) { std::thread::sleep(Duration::from_millis(200)); }
+    while !STOP.load(Ordering::SeqCst) && !begun.ended() { std::thread::sleep(Duration::from_millis(200)); }
     // In use while the setup still runs. Then it goes the next time something is tidied up.
     let _ = std::fs::remove_file(&path);
     Ok(())
@@ -483,6 +495,7 @@ pub fn remove(id: &str) -> Result<(), String> {
     let result = swap::swap(&places.root, id, None, &part.files, |_| { let mut here = Installed::load(&places.root); here.apps.remove(id); here.save(&places.root) });
     if let Err(text) = result { if running { running::start_again(&program); } return Err(text); }
     if let Some(startup) = app.startup.as_ref().filter(|_| starts_with_windows(app)) { let _ = shell::set_startup(startup.entry, None); }
+    shell::forget_links_to(&program);
     for folder in [&places.menu, &places.desktop] { shell::unlink(&shell::links(folder, app.name)); }
     let mut here = Installed::load(&places.root);
     shell::unlink(&here.links.remove(id).unwrap_or_default());

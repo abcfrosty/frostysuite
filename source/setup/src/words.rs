@@ -1,7 +1,7 @@
 //! What people read when something goes wrong.
 use std::io::Error;
 
-pub const BLOCKED: &str = "Windows Security took away a file of the new version, so it was not installed. Nothing was changed.";
+pub const BLOCKED: &str = "Windows Security removed a file of this version, so it was not installed. It does that with new apps it does not know yet. If you trust it, allow the file under Protection history in Windows Security, then try again.";
 
 /// Whether Windows Security said no.
 pub fn blocked(error: &Error) -> bool { matches!(error.raw_os_error(), Some(225 | 226)) }

@@ -2,6 +2,8 @@ import type { GlassPrefs } from '../prefs';
 import { toLanguageCode } from './languages';
 import parseStream from './parse';
 import type { ParsedStream } from './parse';
+import { judge } from './wanted';
+import type { Wanted } from './wanted';
 
 type SourceRules = Pick<GlassPrefs, 'streamQuality' | 'streamMaxGb' | 'streamLanguage' | 'streamHideJunk' | 'streamHideDuplicates' | 'streamPreferCached'>;
 
@@ -19,6 +21,8 @@ type Source = {
     parsed: ParsedStream,
     alternatives: Source[],
     hiddenBecause: string | null,
+    // Maybe not what was asked for.
+    unsure: boolean,
 };
 
 type OrganizedSources = {
@@ -40,7 +44,11 @@ const SANE_GB: Record<number, [number, number]> = {
     480: [0.05, 3],
 };
 
-const getHiddenReason = ({ stream, parsed }: Source, rules: SourceRules) => {
+const getHiddenReason = ({ stream, parsed }: Source, rules: SourceRules, other: boolean) => {
+    // Also when it was played before: that was the mistake.
+    if (parsed.kind === 'video' && other) {
+        return 'Another movie';
+    }
     if (parsed.kind !== 'video' || stream.lastUsed === true) {
         return null;
     }
@@ -75,11 +83,18 @@ const scoreLanguage = ({ languages, multiAudio }: ParsedStream, language: string
     return multiAudio ? 1 : languages.length === 0 ? 0 : -1;
 };
 
-const scoreCached = ({ cached, torrent, seeders }: ParsedStream) => {
-    if (cached !== null) {
-        return cached ? 2 : 0;
+const scoreCached = ({ cached }: ParsedStream) => cached === null ? 1 : cached ? 2 : 0;
+
+// A torrent comes straight from the people who share it. A big file from few of them never gets going,
+// so how well it is shared counts before how sharp it is.
+const scoreShared = ({ cached, torrent, seeders, size }: ParsedStream) => {
+    if (!torrent || cached !== null) {
+        return 3;
     }
-    return torrent && seeders === 0 ? 0 : 1;
+    if (!seeders) {
+        return seeders === 0 ? 0 : 1;
+    }
+    return seeders >= Math.max(10, (size ?? 0) / GB) ? 3 : 2;
 };
 
 const scoreSize = ({ size, resolution }: ParsedStream) => {
@@ -97,12 +112,14 @@ const scoreExtras = ({ hdr, audio, source }: ParsedStream) => {
 };
 
 // Compared from left to right: the first difference decides.
-const getScore = ({ stream, parsed }: Source, rules: SourceRules, language: string | null, bingeGroup: string | null) => [
+const getScore = ({ stream, parsed, unsure }: Source, rules: SourceRules, language: string | null, bingeGroup: string | null) => [
     parsed.kind === 'video' ? 1 : 0,
     parsed.junk === null ? 1 : 0,
+    unsure ? 0 : 1,
     scoreLanguage(parsed, language),
     scoreQualityRule(parsed.resolution, rules.streamQuality),
     rules.streamPreferCached ? scoreCached(parsed) : 0,
+    scoreShared(parsed),
     parsed.resolution ?? 600,
     stream.lastUsed === true ? 2 : bingeGroup !== null && stream.behaviorHints?.bingeGroup === bingeGroup ? 1 : 0,
     scoreSize(parsed),
@@ -153,7 +170,7 @@ const merge = (sources: Source[]) => {
     return merged;
 };
 
-const organizeSources = (groups: SourceGroup[], rules: SourceRules): OrganizedSources => {
+const organizeSources = (groups: SourceGroup[], rules: SourceRules, wanted: Wanted | null = null): OrganizedSources => {
     const hidden: Source[] = [];
     const actions: Source[] = [];
     const shown: Source[] = [];
@@ -161,16 +178,19 @@ const organizeSources = (groups: SourceGroup[], rules: SourceRules): OrganizedSo
     const byAddon = groups.map(({ addon, name, streams }) => {
         const sources: Source[] = [];
         streams.forEach((stream, index) => {
+            const parsed = parseStream(stream);
+            const verdict = wanted !== null ? judge(parsed.names, wanted) : null;
             const source: Source = {
                 id: `${addon.transportUrl}#${index}`,
                 stream,
                 addon,
                 addonName: name,
-                parsed: parseStream(stream),
+                parsed,
                 alternatives: [],
                 hiddenBecause: null,
+                unsure: verdict === 'unsure',
             };
-            source.hiddenBecause = getHiddenReason(source, rules);
+            source.hiddenBecause = getHiddenReason(source, rules, verdict === 'other');
             if (source.parsed.kind === 'action') {
                 actions.push(source);
             } else if (source.hiddenBecause !== null) {
@@ -194,5 +214,6 @@ const organizeSources = (groups: SourceGroup[], rules: SourceRules): OrganizedSo
     };
 };
 
+export { scoreQualityRule };
 export type { OrganizedSources, Source, SourceGroup, SourceRules };
 export default organizeSources;

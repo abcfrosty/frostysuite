@@ -4,6 +4,7 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModelState, useProfile } from 'stremio/common';
 import { getPlayOrder, getSourceLabel, useLastSource, useSources } from 'stremio/glass/sources';
+import { toWanted } from 'stremio/glass/sources/wanted';
 import type { PrimaryAction } from './Actions';
 import useStreamPlay from './Streams/useStreamPlay';
 import useAutoPlay from './useAutoPlay';
@@ -53,7 +54,7 @@ const usePrimaryAction = ({ metaId, metaItem, video, videoId, libraryItem, strea
             null;
     }, [profile.settings.playerType, continueWatching.items, metaItem?.id, libraryItem?.state.video_id]);
 
-    const { ranked, loadingCount } = useSources(streams);
+    const { ranked, loadingCount } = useSources(streams, toWanted(metaItem, video));
     const minutesLeft = getMinutesLeft(libraryItem, videoId);
     const resuming = videoId !== null && minutesLeft !== null;
     const { last, remember } = useLastSource(metaId);

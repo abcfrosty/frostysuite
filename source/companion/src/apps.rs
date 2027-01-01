@@ -310,12 +310,20 @@ fn connect() -> Option<TcpStream> {
 /// The companion stays, because the icon on the window belongs to whoever gave it.
 pub fn command_line() -> bool {
     let words: Vec<String> = std::env::args().skip(1).collect();
-    if words.first().map(String::as_str) != Some("--open") { return false; }
-    if let Err(text) = ask() { say(&text); }
+    let result = match words.first().map(String::as_str) {
+        Some("--open") => ask("/apps/movies/open", ""),
+        // From a link in the browser, see scheme.rs.
+        Some("--join") => match words.get(1).and_then(|address| crate::scheme::invitation(address)).filter(|link| is_invite(link)) {
+            Some(link) => ask("/apps/movies/join", &serde_json::json!({ "link": link }).to_string()),
+            None => Err("That is not a link to watch together.".into()),
+        },
+        _ => return false,
+    };
+    if let Err(text) = result { say(&text); }
     true
 }
 
-fn ask() -> Result<(), String> {
+fn ask(path: &str, body: &str) -> Result<(), String> {
     let missing = || "The companion did not start. Try again, or restart the PC if it keeps happening.".to_string();
     let mut stream = connect();
     if stream.is_none() {
@@ -328,7 +336,7 @@ fn ask() -> Result<(), String> {
     unsafe { let _ = AllowSetForegroundWindow(ASFW_ANY); }
     let host = format!("127.0.0.1:{}", crate::guard::port());
     let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
-    write!(stream, "POST /apps/movies/open HTTP/1.1\r\nHost: {host}\r\nOrigin: http://127.0.0.1:4795\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").map_err(|_| missing())?;
+    write!(stream, "POST {path} HTTP/1.1\r\nHost: {host}\r\nOrigin: http://127.0.0.1:4795\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).map_err(|_| missing())?;
     let mut answer = String::new();
     stream.read_to_string(&mut answer).map_err(|_| missing())?;
     if answer.starts_with("HTTP/1.1 204") { return Ok(()); }

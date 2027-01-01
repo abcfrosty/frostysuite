@@ -41,6 +41,14 @@ fn main() {
         let home = base.join("Programs").join("Stremio");
         std::fs::create_dir_all(&home).unwrap();
         std::fs::copy(&me, home.join("stremio-shell-ng.exe")).unwrap();
+    } else if name == "obs studiosetup.exe" {
+        // Clipper must not be there before it.
+        log(if base.join("Programs/Clipper/Clipper.exe").exists() { "too late" } else { "in time" });
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        if base.join("skip-obs").exists() { std::thread::sleep(std::time::Duration::from_secs(60)); return; }
+        let home = base.join("Program Files/obs-studio/bin/64bit");
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::copy(&me, home.join("obs64.exe")).unwrap();
     } else if name == "stremio-shell-ng.exe" || words.iter().any(|word| word == "--sleep") {
         std::thread::sleep(std::time::Duration::from_secs(120));
     }

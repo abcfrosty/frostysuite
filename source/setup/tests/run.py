@@ -100,8 +100,8 @@ try:
     for at in ('unpacked', 'placed'):
         hub.release(f'w{n}', {'suite': ('1.0.0', 'Frostysuite.exe', s1, 'a1'), 'movies': (f'1.{n}.0', 'Movies.pack', movies(f'1.{n}.0'))}); n += 1
         code, said = run('--update', '--now', BLOCK=at); again = len(hub.asked); code2, _ = run('--update', '--now')
-        check(f'a file is taken away once it is {at}: the old version stays, no second try', code == 1 and 'Windows Security took away' in said and code2 == 0 and whole('1.3.0') and not any('/files/' in a and f in a for a in hub.asked[again:]), (code, said, code2))
-    code, said = run('--do', 'install', 'movies', BLOCK='placed'); check('the window says it in plain words', 'Nothing was changed' in said and whole('1.3.0'), said); print('         ', said)
+        check(f'a file is taken away once it is {at}: the old version stays, no second try', code == 1 and 'Windows Security removed a file' in said and code2 == 0 and whole('1.3.0') and not any('/files/' in a and f in a for a in hub.asked[again:]), (code, said, code2))
+    code, said = run('--do', 'install', 'movies', BLOCK='placed'); check('the window says it in plain words', 'Windows Security removed a file' in said and whole('1.3.0'), said); print('         ', said)
     hub.release(f'w{n}', {'suite': ('1.0.0', 'Frostysuite.exe', s1, 'a1'), 'movies': (f'1.{n}.0', 'Movies.pack', movies(f'1.{n}.0', **{'companion/frosty-companion.exe': b'no program'}))}); n += 1
     code, said = run('--update', '--now'); check('a program that cannot start does not replace a good one', code == 1 and 'does not start' in said and whole('1.3.0'), said)
     (root / 'movies/app/mine.txt').write_text('mine'); m9 = movies('1.9.0'); s2 = suite('1.1.0')

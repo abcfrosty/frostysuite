@@ -9,7 +9,8 @@ const make = (kind, about = {}, ...inside) => {
   node.append(...inside.filter((part) => part !== null && part !== undefined && part !== false));
   return node;
 };
-const tickMark = () => { const box = make('span', { cls: 'box' }); box.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>'; return box; };
+const sign = (path, cls) => { const box = make('span', { cls }); box.innerHTML = `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`; return box; };
+const YES = 'M5 12.500l4.500 4.500L19 7.500', DOTS = 'M6 12h.01M12 12h.01M18 12h.01';
 const size = (bytes) => bytes >= 1e6 ? `${Math.round(bytes / 1e6)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
 const when = (seconds) => {
   const time = new Date(seconds * 1000), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 864e5);
@@ -17,10 +18,11 @@ const when = (seconds) => {
   return days <= 0 ? `today at ${clock}` : days === 1 ? `yesterday at ${clock}` : `on ${time.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}`;
 };
 
-const arrived = new Set();
-let drawn = null, now = null, shown = '', picked = null, wants = {}, installing = false, asking = null;
+// `adding` are the apps that go in right now, `added` the ones of the last time. `menu` is the app whose dots are open.
+let now = null, shown = '', picked = null, wants = {}, adding = null, added = null, menu = null, asking = null, gone = false;
 
 const act = async (name, words) => { await call(name, words); refresh(); };
+const button = (cls, textContent, on, disabled = false) => make('button', { cls, type: 'button', textContent, on, disabled });
 
 function ask(about) {
   if (asking) return;
@@ -33,135 +35,136 @@ function ask(about) {
 $('#ask').addEventListener('close', () => { const about = asking; asking = null; if (about && $('#ask').returnValue === 'yes') about.go($('#ask input').checked); else if (about && about.no) about.no(); $('#ask').returnValue = ''; });
 $('#yes').onclick = () => $('#ask').close('yes'); $('#no').onclick = () => $('#ask').close('');
 
-let gone = false;
 const askLeave = () => ask({
   title: 'Remove Frostysuite?', text: 'This takes Frostysuite and Movies off this PC. Clipper also works without it and stays. If you want it gone too, remove it first.', yes: 'Remove', tick: 'Also delete my settings and history',
   go: async (personal) => { gone = true; await act('leave', { personal }); }, no: () => call('stay'),
 });
-
-function facts(app) {
-  if (app.installed) return app.update ? `Version ${app.version}, ${app.update} is ready` : app.version ? `Version ${app.version}` : 'Installed';
-  if (app.can_add) return [app.size && size(app.size), app.version && `version ${app.version}`].filter(Boolean).join(', ');
-  return app.why || (now.looking ? 'Looking for it' : 'Cannot be reached right now');
-}
-
-const need = (app) => app.need && make('div', { cls: 'need' }, make('span', { textContent: app.need[0] }), make('button', { cls: 'quiet', type: 'button', textContent: app.need[1], on: (event) => { event.preventDefault(); act('page', { id: app.id }); }, disabled: !!now.busy }));
-// The icon in the light of its own color. While the app is fetched the icon fills up from below.
-const stage = (app) => {
-  const work = !!now.busy && now.at === app.id && now.share > 0, waits = !!now.busy && installing && picked.has(app.id) && !app.installed && !work;
-  const box = make('div', { cls: `stage${work ? ' filling' : ''}${waits || (!app.installed && !app.can_add && !now.looking) ? ' empty' : ''}` }, make('span', { cls: 'light' }), make('img', { cls: 'under', src: `icons/${app.id}.png`, alt: '', draggable: false }), make('img', { cls: 'over', src: `icons/${app.id}.png`, alt: '', draggable: false }));
-  box.style.setProperty('--full', now.share);
-  if (arrived.has(app.id)) { arrived.delete(app.id); box.classList.add('landed'); }
-  return box;
-};
-const words = (app) => make('div', { cls: 'words' }, make('h2', { textContent: app.name }), make('p', { cls: 'line', textContent: app.line }), make('p', { cls: 'fact', textContent: facts(app) }));
+const askRemove = (app) => ask({ title: `Remove ${app.name}?`, text: `The app goes, your settings${app.id === 'clipper' ? ' and clips' : ''} stay. You can add it again any time.`, yes: 'Remove', go: () => act('remove', { id: app.id }) });
 
 // Where the app shows up and whether it starts by itself. Before it is there these are only wishes, after that a click changes it right away.
-const wish = (app) => wants[app.id] ?? app.choice;
-function choices(app, change, off) {
-  const now = wish(app), kinds = [['menu', 'Start menu', `A shortcut to ${app.name} in the start menu`], ['desktop', 'Desktop', `A shortcut to ${app.name} on the desktop`], app.startup && ['startup', 'Auto start', `Starts with Windows. ${app.startup}`]].filter(Boolean);
-  return make('div', { cls: 'choices' }, ...kinds.map(([key, text, why]) => {
-    const button = make('button', { cls: `choice${now[key] ? ' yes' : ''}`, type: 'button', title: why, disabled: off, on: (event) => { event.preventDefault(); event.stopPropagation(); change({ ...now, [key]: !now[key] }); } }, tickMark(), make('span', { textContent: text }));
-    button.setAttribute('role', 'switch'); button.setAttribute('aria-checked', !!now[key]); button.setAttribute('aria-label', `${app.name}: ${text}`);
-    return button;
-  }));
+const wish = (app) => app.installed ? app.choice : wants[app.id] ?? app.choice;
+const add = (ids) => { adding = ids; added = null; menu = null; act('install', { ids, choices: Object.fromEntries(now.apps.filter((app) => ids.includes(app.id)).map((app) => [app.id, wish(app)])), all: false }); };
+const update = (ids, all) => act('install', { ids, choices: {}, all });
+
+function dots(app) {
+  const open = menu === app.id, choice = wish(app);
+  const key = make('button', { cls: 'more', type: 'button', title: 'Options', on: (event) => { event.preventDefault(); event.stopPropagation(); menu = open ? null : app.id; draw(); } }, sign(DOTS));
+  key.setAttribute('aria-label', `${app.name}: options`); key.setAttribute('aria-expanded', open);
+  if (!open) return [key];
+  const kinds = [['menu', 'In the start menu'], ['desktop', 'On the desktop'], app.startup && ['startup', 'Starts with Windows']].filter(Boolean);
+  const list = make('div', { cls: 'menu', on: (event) => { event.preventDefault(); event.stopPropagation(); } }, ...kinds.map(([kind, text]) => {
+    const item = make('button', { type: 'button', title: kind === 'startup' ? app.startup : '', disabled: !!now.busy, on: () => {
+      const next = { ...choice, [kind]: !choice[kind] };
+      if (app.installed) act('choose', { id: app.id, choice: next }); else { wants[app.id] = next; draw(); }
+    } }, make('span', { textContent: text }), sign(YES));
+    item.lastChild.style.flex = 'none'; item.setAttribute('role', 'menuitemcheckbox'); item.setAttribute('aria-checked', !!choice[kind]); item.setAttribute('aria-label', `${app.name}: ${text}`);
+    return item;
+  }), app.installed && make('hr'), app.installed && make('button', { type: 'button', disabled: !!now.busy, on: () => { menu = null; draw(); askRemove(app); } }, make('span', { textContent: `Remove ${app.name}` })));
+  return [key, list];
 }
-const wishes = (app) => choices(app, (choice) => { wants[app.id] = choice; draw(); }, !!now.busy);
-const adding = (ids) => ({ ids, choices: Object.fromEntries(now.apps.filter((app) => ids.includes(app.id)).map((app) => [app.id, wish(app)])), all: false });
 
-// The light follows the mouse, and only then anything is painted.
-const lit = (card, app) => {
-  card.style.setProperty('--tint', app.tint);
-  card.addEventListener('pointermove', (event) => { const at = card.getBoundingClientRect(); card.style.setProperty('--x', `${event.clientX - at.x}px`); card.style.setProperty('--y', `${event.clientY - at.y}px`); });
-  return card;
-};
+const picture = (app) => make('img', { src: `icons/${app.id}-shot.webp`, alt: '', draggable: false });
+const icon = (app) => make('img', { src: `icons/${app.id}.png`, alt: '', draggable: false });
+const words = (app, line, bad = false) => make('div', {}, make('h2', { textContent: app.name }), make('p', { cls: bad ? 'bad' : '', textContent: line }));
 
-function pickCard(app) {
-  const can = (app.can_add || (now.looking && !app.why)) && !now.busy, on = picked.has(app.id) && !app.installed && (app.can_add || now.looking);
-  const box = make('input', { type: 'checkbox', checked: on, disabled: !can || app.installed });
+function pickTile(app) {
+  const can = app.can_add || (now.looking && !app.why), on = picked.has(app.id) && can;
+  const box = make('input', { type: 'checkbox', checked: on, disabled: !can });
   box.setAttribute('aria-label', app.name);
   box.onchange = () => { if (box.checked) picked.add(app.id); else picked.delete(app.id); draw(); };
-  const card = make('label', { cls: `card${on ? ' on' : ''}${app.installed ? ' done' : can ? '' : ' off'}${now.at === app.id ? ' at' : ''}` }, box, tickMark(), stage(app), words(app), app.note && make('p', { cls: `more${app.bad ? ' bad' : ''}`, textContent: app.note }), need(app), !app.installed && app.can_add && wishes(app));
-  return lit(card, app);
+  const line = can ? app.line : app.why || 'Cannot be reached right now';
+  return make('label', { cls: `app${on ? ' on' : ''}${can ? '' : ' fixed'}` }, box, make('div', { cls: 'shot' }, picture(app)),
+    make('div', { cls: 'about' }, icon(app), words(app, line, !can), ...(can ? dots(app) : []), can && sign(YES, 'check')),
+    app.note && make('div', { cls: `extra${app.bad ? ' bad' : ''}` }, make('span', { textContent: app.note })));
 }
 
-function homeCard(app) {
-  const busy = !!now.busy, row = make('div', { cls: 'row' });
-  const button = (text, cls, go) => row.append(make('button', { cls, textContent: text, disabled: busy, on: go }));
-  if (app.installed) {
-    if (app.update) button('Update', 'main', () => act('install', adding([app.id])));
-    if (!app.broken) button('Open', app.update ? 'quiet' : 'main', () => act('open', { id: app.id }));
-    button('Remove', 'quiet', () => ask({ title: `Remove ${app.name}?`, text: `The app goes, your settings${app.id === 'clipper' ? ' and clips' : ''} stay. You can add it again any time.`, yes: 'Remove', go: () => act('remove', { id: app.id }) }));
-  } else if (app.can_add) button('Add', 'main', () => act('install', adding([app.id])));
-  if (app.broken && app.can_add) row.prepend(make('button', { cls: 'main', textContent: 'Repair', disabled: busy, on: () => act('install', adding([app.id])) }));
-  const note = app.note || (app.broken ? `Files of ${app.name} are missing. Windows Security may have taken them away.` : '');
-  return lit(make('div', { cls: 'card' }, stage(app), words(app), note && make('p', { cls: `more${app.bad || app.broken ? ' bad' : ''}`, textContent: note }), need(app), app.installed ? choices(app, (choice) => act('choose', { id: app.id, choice }), busy) : app.can_add && wishes(app), row.childNodes.length > 0 && row), app);
+function homeTile(app) {
+  const busy = !!now.busy, broken = app.installed && app.broken;
+  const shot = app.installed && !broken ? make('button', { cls: 'shot', type: 'button', title: `Open ${app.name}`, disabled: busy && now.at === app.id, on: () => act('open', { id: app.id }) }, picture(app)) : make('div', { cls: 'shot' }, picture(app));
+  if (busy && now.at === app.id) { const line = make('div', { cls: 'line' }, make('i')); line.firstChild.style.transform = `scaleX(${now.part})`; shot.append(line); }
+  const missing = app.installed && !broken && app.need && app.need.missing;
+  const line = broken ? 'Some of its files are missing' : missing ? `Needs ${app.need.name} first` : app.installed ? app.update ? `Version ${app.update} is ready` : app.version ? `Version ${app.version}` : 'Installed' : app.can_add ? app.line : app.why || (now.looking ? 'Looking for it' : 'Cannot be reached right now');
+  const keys = broken ? [app.can_add && button('main', 'Repair', () => update([app.id], false), busy)]
+    : missing ? [button('main', `Get ${app.need.name}`, () => act('page', { id: app.id }), busy)]
+    : app.installed ? [app.update && button('main', 'Update', () => update([app.id], false), busy), button(app.update ? 'quiet' : 'main', 'Open', () => act('open', { id: app.id }), busy)]
+      : [app.can_add && button('main', app.bad ? 'Try again' : 'Add', () => add([app.id]), busy)];
+  return make('div', { cls: `app${app.installed ? ' on' : ''}` }, shot, make('div', { cls: 'about' }, icon(app), words(app, line, broken), ...keys, ...(app.installed || app.can_add ? dots(app) : [])),
+    (app.note || broken) && make('div', { cls: `extra${app.bad || broken ? ' bad' : ''}` }, make('span', { textContent: app.note || 'Windows Security may have taken them away.' })));
 }
 
-function foot() {
-  if (now.busy) {
-    const part = Math.round(now.part * 100);
-    const bar = make('div', { cls: 'bar' }, make('i')); bar.firstChild.style.transform = `scaleX(${now.part})`;
-    bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuenow', part);
-    return [make('div', { cls: 'work' }, make('p', {}, make('span', { textContent: now.busy }), make('span', { textContent: now.part > 0 ? `${part}%` : '' })), bar), make('button', { cls: 'quiet', textContent: 'Stop', disabled: !now.stop, on: () => call('stop') })];
+// The order the program goes through them: the apps, what they need, and last the ones with their own installer.
+function parts() {
+  const apps = now.apps.filter((app) => adding.includes(app.id));
+  const of = (app) => ({ app, name: app.name, done: app.installed, active: now.at === app.id && !now.helping, text: app.bad && !now.helping ? 'Did not work' : app.installed ? 'Installed' : '' });
+  const list = [...apps.filter((app) => !app.own).map(of), ...apps.filter((app) => app.need).map((app) => ({ app, need: app.need, name: app.need.name, done: !app.need.missing, active: now.at === app.id && now.helping, text: app.need.missing ? `For ${app.name}` : 'Installed' })), ...apps.filter((app) => app.own).map(of)];
+  const at = list.findIndex((part) => part.active);
+  return list.map((part, n) => ({ ...part, skipped: !part.done && n < at, text: !part.done && n < at ? part.need ? 'Skipped' : part.text || 'Did not work' : part.text }));
+}
+
+function setup() {
+  const list = parts(), part = list.find((part) => part.active) ?? list.find((part) => !part.done && !part.skipped) ?? list[0], turn = now.turn && part.need;
+  const left = make('ol', { cls: 'parts' }, ...list.map((one) => make('li', { cls: `part${one.done ? ' done' : one === part ? ' now' : ''}${one === part && turn ? ' turn' : ''}${one.skipped ? ' bad' : ''}` }, sign(YES, 'check'), make('div', {}, make('b', { textContent: one.name }), make('small', { textContent: one === part && !one.done ? turn ? 'Your turn' : 'Working on it' : one.text })))));
+  if (turn) return make('div', { cls: 'setup' }, left, make('div', { cls: 'turned' }, make('h2', { textContent: `Click through the ${part.name} setup` }), make('p', { textContent: `${part.need.text} Its setup is open in its own window. This goes on by itself when you are done there.` }), button('quiet', 'Skip this', () => call('stop'), !now.stop)));
+  const bar = make('div', { cls: 'bar' }, make('i')); bar.firstChild.style.transform = `scaleX(${now.part})`; bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuenow', Math.round(now.part * 100));
+  return make('div', { cls: 'setup' }, left, make('div', {}, make('div', { cls: 'shot' }, picture(part.app)), make('div', { cls: 'work' }, make('span', { textContent: now.busy }), make('span', { cls: 'share', textContent: now.part > 0 ? `${Math.round(now.part * 100)}%` : '' })), bar));
+}
+
+function foot(mode) {
+  const grow = (text, title = '') => make('div', { cls: 'grow', textContent: text, title });
+  if (mode === 'gone') return [grow(''), button('main big', 'Close', () => call('close'))];
+  if (mode === 'setup') return [grow(now.turn ? '' : 'You can keep using your PC.'), !now.turn && button('quiet', now.helping ? 'Skip this' : 'Stop', () => call('stop'), !now.stop)];
+  if (now.busy) return [grow(`${now.busy}${now.part > 0 ? `, ${Math.round(now.part * 100)}%` : ''}`), button('quiet', 'Stop', () => call('stop'), !now.stop)];
+  if (mode === 'pick') {
+    const list = now.apps.filter((app) => picked.has(app.id) && app.can_add), bytes = list.reduce((sum, app) => sum + (app.size || 0), 0);
+    return [make('div', { cls: 'grow', title: now.whole_folder }, `Goes into ${now.folder || 'your programs'} `, !now.here && button('text', 'Change', async () => { await call('folder'); refresh(); })), bytes > 0 && make('span', { textContent: size(bytes) }), button('main big', 'Install', () => add(list.map((app) => app.id)), !list.length)];
   }
-  if (!now.here) {
-    const ids = now.apps.filter((app) => picked.has(app.id) && app.can_add && !app.installed).map((app) => app.id);
-    return [make('small', { cls: 'grow', title: now.whole_folder, textContent: `Goes into ${now.folder || 'your programs'}` }), make('button', { cls: 'text', textContent: 'Change', on: async () => { await call('folder'); refresh(); } }), make('button', { cls: 'main big', textContent: 'Install', disabled: !ids.length, on: () => { installing = true; act('install', adding(ids)); } })];
-  }
-  const some = now.update || now.apps.some((app) => app.update);
-  return [
-    make('div', { cls: 'grow' }, make('small', { textContent: now.looking ? 'Looking for updates' : now.trouble ? 'Could not look for updates' : `${some ? 'Updates are ready' : 'Everything is up to date'}${now.checked ? `. Looked ${when(now.checked)}` : ''}` }), ' ', make('button', { cls: 'text', textContent: 'Look again', hidden: now.looking || some, on: () => { act('look'); setTimeout(refresh, 80); } })),
-    make('button', { cls: 'text', textContent: 'Remove Frostysuite', on: askLeave }),
-    some && make('button', { cls: 'main', textContent: 'Update all', on: () => act('install', { ids: now.apps.filter((app) => app.update).map((app) => app.id), choices: {}, all: true }) }),
-  ].filter(Boolean);
+  const some = now.update || now.apps.some((app) => app.update), again = button('text', 'Check now', () => { act('look'); setTimeout(refresh, 80); });
+  again.hidden = now.looking || some;
+  return [make('div', { cls: 'grow' }, `${now.looking ? 'Looking for updates' : now.trouble ? 'Could not look for updates' : some ? 'Updates are ready' : 'Everything is up to date'}${!now.looking && !some && now.checked ? `, checked ${when(now.checked)}` : ''} `, again),
+    button('text', 'Remove Frostysuite', askLeave), some && button('main', 'Update all', () => update(now.apps.filter((app) => app.update).map((app) => app.id), true))];
 }
 
 function draw() {
-  const first = !now.here;
   picked ??= new Set(now.apps.map((app) => app.id));
-  if (gone && !now.busy && !now.here) {
-    $('#title').textContent = 'Frostysuite is gone'; $('#lead').textContent = 'You can get it back any time with the same download.'; $('#news').hidden = true; $('#apps').replaceChildren();
-    $('#foot').replaceChildren(make('div', { cls: 'grow' }), make('button', { cls: 'main big', textContent: 'Close', on: () => call('close') })); return;
-  }
-  const picking = first || (installing && !!now.busy);
-  $('#title').textContent = picking ? 'Pick your apps' : 'Your apps';
-  $('#lead').textContent = picking ? 'One click puts them on this PC. They stay up to date by themselves.' : 'Open, update, add or remove them here.';
-  const news = $('#news'), text = now.note || now.trouble || (now.restart ? 'Frostysuite itself is new too. You see it after opening it again.' : '');
-  news.className = now.bad || (now.trouble && !now.note) ? 'bad' : ''; news.hidden = !text;
-  news.replaceChildren(text, ...(now.restart && !now.note && !now.trouble ? [' ', make('button', { cls: 'text', textContent: 'Open it again now', disabled: !!now.busy, on: () => call('again') })] : now.trouble && !now.looking ? [' ', make('button', { cls: 'text', textContent: 'Try again', on: () => { act('look'); setTimeout(refresh, 80); } })] : []));
-  $('#apps').className = `${picking ? 'pick' : ''}${drawn === picking ? ' still' : ''}`; drawn = picking;
+  const mode = gone && !now.busy && !now.here ? 'gone' : adding && now.busy ? 'setup' : now.here && now.apps.some((app) => app.installed) ? 'home' : 'pick';
+  const whole = added && now.apps.filter((app) => added.includes(app.id)).every((app) => app.installed && !app.bad && !(app.need && app.need.missing));
+  $('#title').textContent = { gone: 'Frostysuite is gone', setup: now.turn ? 'Your turn' : 'Setting it up', home: added ? whole ? 'All set' : 'Almost there' : 'Your apps', pick: 'Choose your apps' }[mode];
+  const news = $('#news'), text = mode === 'gone' ? 'The same download brings it back any time.' : mode === 'setup' ? '' : now.note || now.trouble || (now.restart ? 'Frostysuite itself is new too. You see it after opening it again.' : '');
+  news.className = mode !== 'gone' && (now.bad || (now.trouble && !now.note)) ? 'bad' : ''; news.hidden = !text;
+  news.replaceChildren(text, ...(mode === 'gone' ? [] : now.restart && !now.note && !now.trouble ? [' ', button('text', 'Open it again', () => call('again'), !!now.busy)] : now.trouble && !now.looking ? [' ', button('text', 'Try again', () => { act('look'); setTimeout(refresh, 80); })] : []));
   // The keyboard stays where it was when something is drawn anew.
-  const old = [...document.querySelectorAll('main button, main input, footer button, footer input')], at = old.indexOf(document.activeElement);
-  $('#apps').replaceChildren(...now.apps.map(picking ? pickCard : homeCard));
-  $('#foot').replaceChildren(...foot());
-  if (at >= 0) { const fresh = document.querySelectorAll('main button, main input, footer button, footer input')[at]; if (fresh) fresh.focus({ preventScroll: true }); }
+  const all = 'main button, main input, footer button', at = [...document.querySelectorAll(all)].indexOf(document.activeElement);
+  const body = mode === 'gone' ? make('div') : mode === 'setup' ? setup() : make('div', { cls: `apps ${mode}` }, ...now.apps.map(mode === 'pick' ? pickTile : homeTile));
+  $('#body').replaceChildren(body);
+  $('#foot').replaceChildren(...foot(mode).filter(Boolean));
+  if (at >= 0) document.querySelectorAll(all)[at]?.focus({ preventScroll: true });
 }
 
 function step() {
-  $('.stage.filling')?.style.setProperty('--full', now.share);
-  const bar = $('.bar i'); if (!bar) return;
-  bar.style.transform = `scaleX(${now.part})`; bar.parentNode.setAttribute('aria-valuenow', Math.round(now.part * 100));
-  $('.work p span:last-child').textContent = now.part > 0 ? `${Math.round(now.part * 100)}%` : '';
+  const bar = $('.bar i, .line i'); if (!bar) return;
+  bar.style.transform = `scaleX(${now.part})`;
+  const share = $('.share'); if (share) { share.textContent = now.part > 0 ? `${Math.round(now.part * 100)}%` : ''; $('.bar').setAttribute('aria-valuenow', Math.round(now.part * 100)); } else $('#foot .grow').textContent = `${now.busy}${now.part > 0 ? `, ${Math.round(now.part * 100)}%` : ''}`;
 }
 
 let timer = 0;
 async function refresh() {
   clearTimeout(timer);
-  const next = await call('view');
-  if (now) for (const app of next.apps) if (app.installed && !now.apps.find((old) => old.id === app.id)?.installed) (arrived.add(app.id), delete wants[app.id]);
-  now = next;
-  if (gone && !next.busy && next.here) gone = false;
-  if (!next.busy && installing) installing = false;
-  const calm = JSON.stringify({ ...next, part: 0, share: next.share > 0 });
+  now = await call('view');
+  for (const app of now.apps) if (app.installed) delete wants[app.id];
+  if (gone && !now.busy && now.here) gone = false;
+  if (!now.busy && adding) { added = now.apps.some((app) => app.installed) ? adding : null; adding = null; }
+  const calm = JSON.stringify({ ...now, part: 0, share: now.share > 0 });
   // While only the bar moves, everything else stays put, so a click on Stop always lands.
-  if (calm === shown && next.busy) step(); else if (calm !== shown) { shown = calm; draw(); }
-  if (next.leaving && !next.busy && !asking && !gone) askLeave();
+  if (calm === shown && now.busy) step(); else if (calm !== shown) { shown = calm; draw(); }
+  if (now.leaving && !now.busy && !asking && !gone) askLeave();
   clearTimeout(timer);
-  if (next.busy || next.looking) timer = setTimeout(refresh, next.busy ? 150 : 250);
+  if (now.busy || now.looking) timer = setTimeout(refresh, now.busy ? 150 : 250);
 }
 
 $('#min').onclick = () => call('minimize'); $('#close').onclick = () => call('close');
+const closeMenu = () => { if (menu) { menu = null; draw(); } };
+document.addEventListener('click', closeMenu);
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMenu(); });
 document.addEventListener('contextmenu', (event) => event.preventDefault());
 // Something may have changed outside, like Stremio being there now.
 addEventListener('focus', () => refresh());

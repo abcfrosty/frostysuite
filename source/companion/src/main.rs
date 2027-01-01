@@ -15,6 +15,7 @@ mod mini;
 mod night;
 mod outside;
 mod phone;
+mod scheme;
 mod updates;
 
 use axum::{middleware, routing::get, Json, Router};
@@ -69,6 +70,7 @@ fn main() {
             apps::adopt();
             mini::start();
             updates::start();
+            scheme::start();
             // Windows starts it again if it ever crashes.
             unsafe { let _ = RegisterApplicationRestart(None, RESTART_NO_PATCH | RESTART_NO_REBOOT); }
             Ok(())

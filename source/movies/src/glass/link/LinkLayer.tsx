@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { getPlayerSession } from 'stremio/glass/player/session';
+import { openIfNeeded, setupLater } from 'stremio/glass/setup/store';
 import { ChatOverlay } from './Chat';
 import { setPointerPlace } from './pointers';
 import useLink, { REACTIONS, canTalk, dismissInvite, filmPath, getName, join } from './link';
@@ -34,7 +35,14 @@ const LinkLayer = () => {
     const onJoin = () => {
         wants.current = true;
         join(invite!.url, getName());
+        // Everybody watches with sources of their own, so somebody new needs them now.
+        openIfNeeded();
     };
+    const asked = invite !== null;
+    useEffect(() => {
+        setupLater(asked);
+        return () => setupLater(false);
+    }, [asked]);
     useEffect(() => {
         if (path === null || !wants.current) return;
         wants.current = false;

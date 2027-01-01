@@ -61,7 +61,7 @@ const SourceList = ({ sources, view, playerType, video, canMarkWatched, videoId,
     const seasonDownload = useSeasonDownload();
     const listRef = useRef<HTMLDivElement>(null);
 
-    const ranked = view.view === 'ranked' ? view.sections[0].sources : null;
+    const ranked = view.view === 'ranked' ? view.ranked : null;
     const best = useMemo(() => {
         return ranked !== null ? getPlayOrder(ranked, last, videoId)[0] ?? null : null;
     }, [ranked, last, videoId]);
@@ -70,7 +70,7 @@ const SourceList = ({ sources, view, playerType, video, canMarkWatched, videoId,
     }, [sources.ranked, last, videoId]);
 
     const lines = useMemo(() => view.sections.flatMap(({ key, name, sources }): Line[] => [
-        ...(name !== null ? [{ key, heading: name }] : []),
+        ...(name !== null && sources.some((source) => source !== best?.source) ? [{ key, heading: name }] : []),
         ...sources.filter((source) => source !== best?.source).map((source) => ({ key: source.id, source, copies: source.alternatives })),
     ]), [view.sections, best]);
     const { count, endRef } = useGrowingList(lines.length, view.filterKey);
