@@ -1,3 +1,9 @@
+## 1.0.2
+- The captions inside a film now show in the phone app too, in every language the film has
+- Skip on your phone and the PC and the phone both move, by the seconds you chose, and stay together
+- The Phone button always shows the QR code, also for a phone you set up before
+- The phone finds your PC again by itself when it was away for a moment
+
 ## 1.0.1
 - No more wrong movies: "Toy Story 4" does not show up under "Toy Story", and never as the best match
 - Sources stand in parts, 4K first, then 1080p and so on

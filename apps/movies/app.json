@@ -2,7 +2,7 @@
   "name": "Movies",
   "line": "Films and shows, clean and fast.",
   "tint": "#3f9dff",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "about": "Your films and shows in a player that is nice to use: a search that understands you, sources that sort themselves, and friends who watch along at the same moment. Built on Stremio's open source app.",
   "install": [
     "Tick **Movies** in Frostysuite. If you don't have [Stremio](https://www.stremio.com/downloads) yet, its setup opens by itself. Movies uses its video player.",
@@ -69,6 +69,7 @@
     "Movies and the normal Stremio share one player, so only one of them can be open at a time.",
     "The search in your own words needs a free TMDB key. The app shows you where to get one. This product uses the TMDB API but is not endorsed or certified by TMDB.",
     "Movies is not made by Stremio.",
+    "Big Buck Bunny in the pictures is © Blender Foundation, www.bigbuckbunny.org, CC BY 3.0.",
     "Links for friends outside your home go through Cloudflare's free tunnel. Its program, [cloudflared](https://github.com/cloudflare/cloudflared), comes along under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)."
   ],
   "licence": "GPL-2.0, like the Stremio web app it is based on. The full source is in this repo.",

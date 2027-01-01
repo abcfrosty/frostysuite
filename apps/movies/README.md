@@ -55,6 +55,7 @@ Windows may warn you the first time, because the apps are not signed yet. Click 
 - Movies and the normal Stremio share one player, so only one of them can be open at a time.
 - The search in your own words needs a free TMDB key. The app shows you where to get one. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - Movies is not made by Stremio.
+- Big Buck Bunny in the pictures is © Blender Foundation, www.bigbuckbunny.org, CC BY 3.0.
 - Links for friends outside your home go through Cloudflare's free tunnel. Its program, [cloudflared](https://github.com/cloudflare/cloudflared), comes along under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 <sub>GPL-2.0, like the Stremio web app it is based on. The full source is in this repo.</sub>
