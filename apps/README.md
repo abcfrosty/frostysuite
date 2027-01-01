@@ -35,6 +35,6 @@ apps/<id>/README.md    made by itself
 
 1. New app: one entry in `setup/src/apps.rs`, a picture in `setup/ui/icons/<id>.png` and a folder here.
 2. `python make.py` writes all pages and banners, and checks that everything fits together.
-3. `setup/release.ps1` makes the files of the release. `python make.py --notes <folder>` puts the release text beside them.
+3. `setup/release.ps1` makes the files of the release, `setup/publish.ps1` puts it out: source, files, the text from `changes.md`, and the pages with the new versions.
 
 The pictures show made-up titles and clips only. No names, accounts, folders or other people's film posters.
