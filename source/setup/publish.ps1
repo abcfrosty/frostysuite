@@ -25,13 +25,13 @@ if (-not $open) { throw 'Stopped, nothing was put out.' }
 Push-Location $github
 try {
     # The pages say the new versions, but go up last.
-    Run { git add source } 'git'; git diff --cached --quiet; if ($LASTEXITCODE -ne 0) { Run { git commit -qm "Source of $Tag" } 'The source was not saved.' }
+    Run { git add source } 'git'; git diff --cached --quiet; if ($LASTEXITCODE -ne 0) { Run { git commit -qm "Source of $Tag" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" } 'The source was not saved.' }
     Run { git push -q origin HEAD } 'GitHub did not take the source.'
     $files = Get-ChildItem $out -File | Where-Object Name -ne 'notes.md' | ForEach-Object FullName
     Run { gh release create $Tag --repo $repo --title "Frostysuite $Tag" --notes-file "$out\notes.md" --draft $files } 'The files did not get to GitHub. Delete the draft there and try again.'
     Run { gh release edit $Tag --repo $repo --draft=false --latest } 'The draft is complete on GitHub but not out yet.'
     Run { python make.py --released $out } 'The release is out. The pages were not written.'
-    Run { git add -A } 'git'; git diff --cached --quiet; if ($LASTEXITCODE -ne 0) { Run { git commit -qm "Pages for $Tag" } 'git' }
+    Run { git add -A } 'git'; git diff --cached --quiet; if ($LASTEXITCODE -ne 0) { Run { git commit -qm "Pages for $Tag" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" } 'git' }
     Run { git push -q origin HEAD } 'The release is out. The pages are not up yet.'
 } finally { Pop-Location }
 "Out: https://github.com/$repo/releases/tag/$Tag"

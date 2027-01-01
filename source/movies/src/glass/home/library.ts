@@ -7,6 +7,7 @@ export type StoredItem = {
     name: string,
     type: string,
     poster?: string | null,
+    posterShape?: string,
     removed?: boolean,
     temp?: boolean,
     _ctime?: string | null,

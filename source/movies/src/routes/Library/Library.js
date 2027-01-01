@@ -16,6 +16,8 @@ const { getShelvedCheck } = require('stremio/glass/home/shelved');
 const useLibrary = require('./useLibrary');
 const useSelectableInputs = require('./useSelectableInputs');
 const { default: Empty } = require('stremio/glass/Empty');
+const { default: Tabs } = require('./Tabs');
+const { default: Watched } = require('./Watched');
 const styles = require('./styles');
 
 const SCROLL_TO_BOTTOM_TRESHOLD = 400;
@@ -23,6 +25,7 @@ const SCROLL_TO_BOTTOM_TRESHOLD = 400;
 function withModel(Library) {
     const LibraryWithModel = () => {
         const location = useLocation();
+        const [queryParams] = useSearchParams();
         const model = React.useMemo(() => {
             return typeof location.pathname === 'string' ?
                 location.pathname.match('/library') ?
@@ -37,6 +40,7 @@ function withModel(Library) {
         }, [location?.pathname]);
 
         if (model === null) return <NotFound />;
+        if (model === 'library' && queryParams.get('show') === 'watched') return <Watched />;
 
         return <Library model={model} />;
     };
@@ -85,6 +89,7 @@ const Library = ({ model }) => {
                 profile.auth !== null || library.catalog.length > 0 ?
                     <div className={styles['library-content']}>
                         <div className={styles['selectable-inputs-container']}>
+                            {model === 'library' ? <Tabs selected={'watchlist'} type={type} /> : null}
                             <div className={styles['type-chips']}>
                                 <Chips type={'chip'} {...typeChips} />
                             </div>
@@ -105,7 +110,7 @@ const Library = ({ model }) => {
                                 </DelayedRenderer>
                                 :
                                 library.catalog.length === 0 ?
-                                    <Empty icon={'library'} title={model === 'library' ? 'Nothing here yet' : 'Nothing to continue'} text={model === 'library' ? 'Middle click any poster to put it here.' : 'Anything you stop halfway waits here.'} />
+                                    <Empty icon={'library'} title={model === 'library' ? 'Nothing on your watchlist yet' : 'Nothing to continue'} text={model === 'library' ? 'Middle click any poster to put it here.' : 'Anything you stop halfway waits here.'} />
                                     :
                                     <div ref={scrollContainerRef} className={classnames(styles['meta-items-container'], 'animation-fade-in')} onScroll={onScroll}>
                                         {
@@ -124,7 +129,17 @@ const Library = ({ model }) => {
                         }
                     </div>
                     :
-                    <Placeholder model={model} />
+                    <div className={styles['library-content']}>
+                        {
+                            model === 'library' ?
+                                <div className={styles['selectable-inputs-container']}>
+                                    <Tabs selected={'watchlist'} />
+                                </div>
+                                :
+                                null
+                        }
+                        <Placeholder model={model} />
+                    </div>
             }
         </MainNavBars>
     );

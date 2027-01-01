@@ -27,6 +27,8 @@
             flex-direction: row;
             align-items: center;
             gap: 1rem;
+            // As high with the tabs alone as with everything.
+            min-height: 4rem;
             padding: 0.25rem @page-inset 1rem;
             overflow: visible;
             z-index: 2;
@@ -187,8 +189,15 @@
     .library-container {
         .library-content {
             .selectable-inputs-container {
+                flex-wrap: wrap;
                 gap: 0.6rem;
                 padding: 0.75rem 1rem;
+
+                // Under the tabs and the order, on a line of its own.
+                .type-chips {
+                    flex: 1 0 100%;
+                    order: 1;
+                }
 
                 .sort-select {
                     flex-basis: 10rem;

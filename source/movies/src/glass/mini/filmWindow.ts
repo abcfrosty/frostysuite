@@ -24,8 +24,9 @@ const update = (changes: Partial<FilmWindow>) => {
 
 const open = () => {
     socket = openSocket(`${COMPANION_URL.replace('http', 'ws')}/mini/hold`, {
-        // A companion that was started again does not know about the corner.
-        onOpen: () => picture !== null && socket?.send({ do: 'picture', place: picture }),
+        // Said every time, also when it is the whole window. The companion keeps the corner of the film before, which
+        // hung up without a word about it, and one that was away missed what changed meanwhile.
+        onOpen: () => socket?.send({ do: 'picture', place: picture }),
         onMessage: ({ pinned }) => update({ ready: true, pinned }),
         onLost: () => update({ ready: false }),
     });

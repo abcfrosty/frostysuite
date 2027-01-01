@@ -11,7 +11,7 @@ const Placeholder = ({ model }: { model?: string }) => {
     return (
         <Empty
             icon={unfinished ? 'play' : 'library'}
-            title={unfinished ? 'Nothing to continue' : 'Nothing in your library yet'}
+            title={unfinished ? 'Nothing to continue' : 'Nothing on your watchlist yet'}
             text={unfinished ? 'Anything you stop halfway waits here.' : 'Middle click any poster to put it here.'}
             action={{ label: t('LOG_IN'), href: '#/intro?form=login' }}
         />

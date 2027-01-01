@@ -8,6 +8,7 @@ type LibItemProps = {
     progress?: number,
     notifications?: Notifications,
     watched?: boolean,
+    watchedBadge?: boolean,
     detailsVideosFirst?: boolean,
     deepLinks?: Partial<MetaItemDeepLinks> | Partial<VideoDeepLinks>,
     optionOnSelect?: (event: any) => void,

@@ -1,0 +1,26 @@
+@import (reference) '~stremio/glass/glass.less';
+
+.tabs {
+    flex: none;
+    display: flex;
+    gap: 1.25rem;
+    margin-right: 0.75rem;
+
+    .tab {
+        .glass-focus();
+        padding: 0.3rem 0;
+        border-radius: 0.4rem;
+        font-size: 1.35rem;
+        font-weight: 600;
+        color: @glass-text-3;
+        transition: color 0.2s @glass-ease;
+
+        &:hover {
+            color: @glass-text-2;
+        }
+
+        &.selected {
+            color: var(--primary-foreground-color);
+        }
+    }
+}

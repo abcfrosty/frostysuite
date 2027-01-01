@@ -10,7 +10,7 @@ const { default: getMetaDetailsHref } = require('stremio/common/getMetaDetailsHr
 const MetaItem = require('stremio/components/MetaItem');
 const { t } = require('i18next');
 
-const LibItem = ({ _id, removable, notifications, watched, detailsVideosFirst, ...props }) => {
+const LibItem = ({ _id, removable, notifications, watched, watchedBadge = true, detailsVideosFirst, ...props }) => {
     const navigate = useNavigate();
     const { navigateWithOrigin } = useNavigateWithOrigin();
     const core = useCore();
@@ -133,7 +133,7 @@ const LibItem = ({ _id, removable, notifications, watched, detailsVideosFirst, .
         <MetaItem
             {...props}
             href={detailsHref}
-            watched={watched}
+            watched={watched && watchedBadge}
             newVideos={newVideos}
             options={options}
             optionOnSelect={optionOnSelect}
@@ -148,6 +148,8 @@ LibItem.propTypes = {
     progress: PropTypes.number,
     notifications: PropTypes.object,
     watched: PropTypes.bool,
+    // Off where every title was watched anyway.
+    watchedBadge: PropTypes.bool,
     detailsVideosFirst: PropTypes.bool,
     deepLinks: PropTypes.shape({
         metaDetailsVideos: PropTypes.string,

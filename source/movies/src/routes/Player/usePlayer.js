@@ -88,6 +88,39 @@ const usePlayer = (urlParams) => {
         }
     }, [urlParams]);
 
+    // The core writes down where somebody is now and then, when they pause and when the player closes, but not when
+    // the next film or source takes its place. It also forgets the newest time whenever its library changes, as it
+    // does while the next film is looked up. So when one goes, its time is said once more and then written down.
+    // This has to stand before the model: then it is said before the next one is loaded.
+    const played = React.useRef(false);
+    const lastTime = React.useRef(null);
+    const loaded = React.useRef(null);
+    const goingToNext = React.useRef(false);
+    const finish = React.useCallback((leave) => {
+        if (!played.current) return;
+        played.current = false;
+        if (lastTime.current !== null) {
+            core.transport.dispatch({ action: 'Player', args: { action: 'TimeChanged', args: lastTime.current } }, 'player');
+            lastTime.current = null;
+        }
+        if (leave) core.transport.dispatch(leave, 'player');
+    }, []);
+    React.useEffect(() => {
+        const before = loaded.current;
+        loaded.current = action;
+        goingToNext.current = false;
+        if (before === null) return;
+        const filmOf = ({ args }) => args?.args.metaRequest?.path.id;
+        // Another film: the last one is closed, and starts over next time if only its credits were left.
+        // Another source or episode of the same one: it goes on from here.
+        finish(filmOf(before) === filmOf(action) ?
+            { action: 'Player', args: { action: 'PausedChanged', args: { paused: true } } }
+            :
+            { action: 'Unload' });
+    }, [action]);
+    // The model unloads by itself when the player closes.
+    React.useEffect(() => () => finish(), []);
+
     const model = useModelState({ model: 'player', action, map });
 
     // The core only keeps this state for titles in the library. For a direct link it stays null,
@@ -122,15 +155,20 @@ const usePlayer = (urlParams) => {
         // live streams have no duration - report 0 instead of skipping the
         // action, otherwise the library item is never updated while watching
         if (typeof time === 'number' && typeof device === 'string') {
+            const args = {
+                time: Math.max(0, Math.round(time)),
+                duration: typeof duration === 'number' ? Math.max(0, Math.round(duration)) : 0,
+                device,
+            };
+            if (args.time > 0 && !goingToNext.current) {
+                played.current = true;
+                lastTime.current = args;
+            }
             core.transport.dispatch({
                 action: 'Player',
                 args: {
                     action: 'TimeChanged',
-                    args: {
-                        time: Math.max(0, Math.round(time)),
-                        duration: typeof duration === 'number' ? Math.max(0, Math.round(duration)) : 0,
-                        device,
-                    }
+                    args
                 }
             }, 'player');
         }
@@ -138,15 +176,17 @@ const usePlayer = (urlParams) => {
 
     const seek = React.useCallback((time, duration, device) => {
         if (typeof time === 'number' && typeof duration === 'number' && typeof device === 'string') {
+            const args = {
+                time: Math.max(0, Math.round(time)),
+                duration: Math.max(0, Math.round(duration)),
+                device,
+            };
+            if (lastTime.current !== null) lastTime.current = args;
             core.transport.dispatch({
                 action: 'Player',
                 args: {
                     action: 'Seek',
-                    args: {
-                        time: Math.max(0, Math.round(time)),
-                        duration: Math.max(0, Math.round(duration)),
-                        device,
-                    }
+                    args
                 }
             }, 'player');
         }
@@ -170,6 +210,10 @@ const usePlayer = (urlParams) => {
         }, 'player');
     }, []);
     const nextVideo = React.useCallback(() => {
+        // The core writes this one down itself, and the next episode already counts from here on.
+        goingToNext.current = true;
+        played.current = false;
+        lastTime.current = null;
         core.transport.dispatch({
             action: 'Player',
             args: {
