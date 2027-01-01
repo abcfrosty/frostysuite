@@ -140,7 +140,8 @@ try:
     w.click('Remove Frostysuite'); w.click('Remove'); check('gone', w.until('Frostysuite is gone'), w.words()); w.click('Close'); gone = until(lambda: not root.exists(), 40); check('and nothing is left of it', gone, list(root.rglob('*'))[:9] if root.exists() else '')
     if not gone: print('window process', w.process.poll()); print(subprocess.run(['powershell', '-NoProfile', '-c', "Get-CimInstance Win32_Process | ? { $_.CommandLine -match 'test-run-window|Frostysuite-end' } | % { '' + $_.ProcessId + ' ' + $_.ParentProcessId + ' ' + $_.Name + ' ' + $_.CommandLine.Substring(0, [Math]::Min(220, $_.CommandLine.Length)) }"], capture_output=True, text=True, creationflags=QUIET).stdout); print([p.name for p in base.iterdir()]); print((base / 'end.txt').read_text() if (base / 'end.txt').exists() else 'no word from the last helper')
 
-except SystemExit as error: check('clicking', False, error)
+except SystemExit as error:
+    if error.code: check('clicking', False, error)  # filming ends here on purpose
 
 finally:
 
