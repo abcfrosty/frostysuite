@@ -41,13 +41,10 @@ Windows may warn you the first time, because the apps are not signed yet. Click 
 - Pick another source after the small player and the film fills the window again. It could stay stuck in the corner
 - Switch to another film or source and your place in the last one is kept to the second
 
-**Clipper 2.0.2**
-- A completely new look, for the clips, the player, the settings, the popup and the screenshot screen
-- Next and previous clip, in the player and in full screen
-- The popup after a clip has a bigger picture and buttons to copy, trim or find the clip
-- Your clips are sorted by day and by game, and you can search them
-- Clipper starts its recorder again by itself if OBS got stuck while closing
-- Removing Clipper saves a running recording first
-- Updates come from Frostysuite now, and every download is checked before it is used
+**Clipper 2.0.3**
+- Clips save again on PCs with the newest OBS and a graphics card that can't record AV1, such as many AMD and Intel ones. Clipper said "OBS is not ready to perform the request" or "Replay buffer isn't running yet" there, and never started
+- Clipper only picks a way of recording that your PC really has
+- If OBS gets stuck while starting, Clipper starts it again by itself
+- When a clip can't be saved, the popup says why in plain words
 
 [All releases](https://github.com/abcfrosty/frostysuite/releases)
